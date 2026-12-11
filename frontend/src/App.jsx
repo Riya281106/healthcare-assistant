@@ -10,7 +10,7 @@ import RemindersPage from "./RemindersPage.jsx";
 import ProfilePage from "./ProfilePage.jsx";
 import KnowledgePage from "./KnowledgePage.jsx";
 
-const API_URL = "http://127.0.0.1:8000/api/chat";
+const API_URL = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000") + "/api/chat";
 
 const TIER_LABELS = {
   emergency: "Emergency",
@@ -81,11 +81,11 @@ function App() {
     try {
       const response = await fetch(API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: String(currentUser.id),
-          message: trimmedMessage,
-        }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
+        },
+        body: JSON.stringify({ message: trimmedMessage }),
       });
 
       const data = await response.json();

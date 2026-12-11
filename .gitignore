@@ -21,3 +21,8 @@ backend/data/chroma/
 
 # OS
 .DS_Store
+
+*.db
+chroma_db/
+.pytest_cache/
+frontend/dist/

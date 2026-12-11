@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-const API_BASE = "http://127.0.0.1:8000/api";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000") + "/api";
 
 const TYPE_DISPLAY = {
   EMERGENCY: { label: "Emergency", className: "tier-badge-emergency" },
@@ -35,7 +35,8 @@ function HealthRecordsPage({ userId, onBack }) {
     const fetchRecords = async () => {
       try {
         const response = await fetch(
-          `${API_BASE}/health-records?user_id=${encodeURIComponent(userId)}`
+          `${API_BASE}/health-records`,
+          { headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` } }
         );
         const data = await response.json();
 

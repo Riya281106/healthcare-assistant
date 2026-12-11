@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-const API_BASE = "http://127.0.0.1:8000/api";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000") + "/api";
 
 const TYPE_DISPLAY = {
   URGENT: { label: "Needs a Doctor Soon", className: "tier-badge-urgent" },
@@ -68,7 +68,8 @@ function SymptomTimelinePage({ userId, onBack }) {
     const fetchSymptoms = async () => {
       try {
         const response = await fetch(
-          `${API_BASE}/symptoms?user_id=${encodeURIComponent(userId)}`
+          `${API_BASE}/symptoms`,
+          { headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` } }
         );
         const data = await response.json();
 

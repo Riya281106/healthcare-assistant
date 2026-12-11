@@ -9,12 +9,13 @@ router = APIRouter()
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register(request: RegisterRequest):
-    existing = get_user_by_email(request.email)
+    email = request.email.strip().lower()
+    existing = get_user_by_email(email)
     if existing:
         raise HTTPException(status_code=400, detail="An account with this email already exists.")
 
     password_hash = hash_password(request.password)
-    user = create_user(request.name, request.email, password_hash)
+    user = create_user(request.name, email, password_hash)
 
     token = create_access_token({"sub": str(user["id"])})
 

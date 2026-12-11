@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+import logging
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends
 from fastapi.middleware.cors import CORSMiddleware
 import traceback
 
@@ -13,6 +14,9 @@ from app.core.database import (
 )
 
 from app.schemas.chat_schema import ChatRequest
+from app.api.deps import get_current_user
+
+logger = logging.getLogger("healthcare.api")
 
 from app.services.agents.orchestrator import orchestrate
 
@@ -117,7 +121,13 @@ def root():
 # ==================================================
 
 @app.post("/api/chat")
-async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
+async def chat(
+    request: ChatRequest,
+    background_tasks: BackgroundTasks,
+    current_user=Depends(get_current_user),
+):
+
+    user_id = str(current_user["id"])
 
     try:
 
@@ -125,8 +135,7 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         print("NEW CHAT REQUEST")
         print("===================================")
 
-        print("USER ID:", request.user_id)
-        print("MESSAGE:", request.message)
+        logger.info("chat request user=%s", user_id)
 
 
         # =============================================
@@ -134,7 +143,7 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         # =============================================
 
         history = get_recent_messages(
-            user_id=request.user_id,
+            user_id=user_id,
             limit=5
         )
 
@@ -149,7 +158,7 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         result = orchestrate(
             message=request.message,
             history=history,
-            user_id=request.user_id
+            user_id=user_id
         )
 
 
@@ -252,7 +261,7 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         # =============================================
 
         save_message(
-            user_id=request.user_id,
+            user_id=user_id,
             role="user",
             message=request.message
         )
@@ -263,7 +272,7 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         # =============================================
 
         save_message(
-            user_id=request.user_id,
+            user_id=user_id,
             role="assistant",
             message=normalized_result["response"]
         )
@@ -280,7 +289,7 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         for memory in extracted_memories:
 
             duplicate = find_duplicate_memory(
-                user_id=request.user_id,
+                user_id=user_id,
                 memory_type=memory["memory_type"],
                 memory_content=memory["memory_content"]
             )
@@ -288,7 +297,7 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
             if not duplicate:
 
                 save_user_memory(
-                    user_id=request.user_id,
+                    user_id=user_id,
                     memory_type=memory["memory_type"],
                     memory_content=memory["memory_content"]
                 )
@@ -307,7 +316,7 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         if health_record:
 
             save_health_record(
-                user_id=request.user_id,
+                user_id=user_id,
                 record_type=health_record["record_type"],
                 record_content=health_record["record_content"],
                 symptom_name=health_record.get("symptom_name"),
@@ -321,7 +330,7 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
 
         background_tasks.add_task(
             update_conversation_summary_if_needed,
-            request.user_id,
+            user_id,
             normalized_result["intent"]
         )
 
@@ -358,7 +367,9 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
 # ==================================================
 
 @app.get("/api/health-records")
-def health_records_list(user_id: str):
+def health_records_list(current_user=Depends(get_current_user)):
+
+    user_id = str(current_user["id"])
 
     try:
 
@@ -391,7 +402,9 @@ def health_records_list(user_id: str):
 # ==================================================
 
 @app.get("/api/symptoms")
-def symptom_history(user_id: str):
+def symptom_history(current_user=Depends(get_current_user)):
+
+    user_id = str(current_user["id"])
 
     try:
 
@@ -422,7 +435,9 @@ def symptom_history(user_id: str):
 # ==================================================
 
 @app.get("/api/chat/history")
-def chat_history(user_id: str):
+def chat_history(current_user=Depends(get_current_user)):
+
+    user_id = str(current_user["id"])
 
     try:
 

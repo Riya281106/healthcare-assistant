@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const RAG_STATS_URL = "http://127.0.0.1:8000/api/rag/stats";
+const RAG_STATS_URL = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000") + "/api/rag/stats";
 
 function KnowledgePage({ onBack }) {
   const [stats, setStats] = useState(null);
