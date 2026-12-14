@@ -366,9 +366,7 @@ def search_facilities(
     Nearest matching facilities in Maharashtra, up to `limit`.
     Raises LocationNotFound, OutsideMaharashtra or PlacesUnavailable.
 
-    For a specialty (eye, dental ...) the places that match it come first. If there are fewer
-    than `limit`, the nearest general hospitals fill the rest and are labelled as such
-    (`specialty_match` False), because they may have the department but the map data cannot say.
+    Only places matching the specialty are returned; general hospitals never fill the list.
     """
     lat, lon = geocode(pin, locality)
     return search_around(specialty_key, lat, lon, emergency, limit)
@@ -410,20 +408,12 @@ def search_around(specialty_key: str, lat: float, lon: float, emergency: bool = 
         return cached
 
     deadline = time.monotonic() + SEARCH_BUDGET_SECONDS
-    wanted_general = emergency or specialty_key == "general"
 
     try:
         places = _collect(specialty_key, lat, lon, emergency, limit, deadline)
         for p in places:
             p["specialty_match"] = True
 
-        if not wanted_general and len(places) < limit and time.monotonic() < deadline:
-            seen = {p["place_id"] for p in places}
-            general = _collect("general", lat, lon, False, limit, deadline)
-            for p in general:
-                if p["place_id"] not in seen:
-                    p["specialty_match"] = False
-                    places.append(p)
     except PlacesUnavailable:
         # Every Overpass server failed: try the geocoder's own category search instead.
         logger.warning("overpass unavailable, falling back to nominatim nearby search")
@@ -431,9 +421,7 @@ def search_around(specialty_key: str, lat: float, lon: float, emergency: bool = 
         for p in places:
             p["specialty_match"] = True
 
-    matched = sorted([p for p in places if p.get("specialty_match", True)], key=rank_key)
-    others = sorted([p for p in places if not p.get("specialty_match", True)], key=rank_key)
-    ranked = (matched + others)[:limit]
+    ranked = sorted(places, key=rank_key)[:limit]   # only the requested speciality
 
     if ranked:
         _cache_put(cache_key, ranked)

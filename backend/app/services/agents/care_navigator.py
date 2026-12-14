@@ -798,6 +798,12 @@ def handle(message: str, user_id: str, lang: str = "en") -> Optional[dict]:
         or (place_in_text["locality"] and (detect_specialty(text) or _FACILITY_NOUN.search(text)))
     )
 
+    # A different speciality with a PIN/area also makes the saved list stale,
+    # even when the place is the same (general list -> "eye hospital 400093").
+    asked = detect_specialty(text)
+    if asked and names_place and selected is None and asked.key != state.get("specialty"):
+        new_place = True
+
     # 4a. "only those where I can book online": filter the saved list, never re-run the search.
     if facilities and not new_place and selected is None and _ONLINE_ONLY.search(text):
         return _online_only_reply(state, facilities, lang, contact_ok=bool(_CONTACT_OK.search(text)))
