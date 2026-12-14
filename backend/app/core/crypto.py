@@ -93,3 +93,20 @@ def reencrypt(value):
         except (InvalidToken, ValueError):
             return value          # cannot read it with any known key: leave it untouched
     return encrypt(value)
+
+
+def encrypt_bytes(data: bytes) -> bytes:
+    """Encrypt file content before it is stored."""
+    return _fernet().encrypt(data)
+
+
+def decrypt_bytes(token: bytes) -> bytes:
+    """Raises InvalidToken when no configured key can read the file."""
+    return _fernet().decrypt(token)
+
+
+def reencrypt_bytes(token: bytes) -> bytes:
+    try:
+        return _fernet().rotate(token)
+    except InvalidToken:
+        return token          # unreadable with any known key: leave it untouched

@@ -14,7 +14,7 @@ import sys
 from typing import Callable, Optional
 
 from app.core import database
-from app.core.crypto import encrypt, is_encrypted, reencrypt
+from app.core.crypto import encrypt, is_encrypted, reencrypt, reencrypt_bytes
 from app.core.logging_config import get_logger
 
 logger = get_logger("data_migration")
@@ -37,6 +37,7 @@ ENCRYPTED_COLUMNS = {
         "allergies", "chronic_conditions", "emergency_contact_name", "emergency_contact_phone",
     ),
     "appointments": ("patient_name", "patient_phone", "reason"),
+    "medical_records": ("title", "description", "filename", "extracted_text"),
 }
 
 
@@ -116,6 +117,20 @@ def rotate_keys(connection) -> dict:
     """Re-encrypt everything under the current primary key."""
 
     counts = _transform_all(connection, reencrypt)
+
+    # Uploaded files are stored as encrypted bytes. One row at a time keeps memory low.
+    if "medical_records" in _tables(connection):
+        ids = [r[0] for r in connection.execute("SELECT id FROM medical_records")]
+        for record_id in ids:
+            content = connection.execute(
+                "SELECT content FROM medical_records WHERE id = ?", (record_id,)
+            ).fetchone()[0]
+            connection.execute(
+                "UPDATE medical_records SET content = ? WHERE id = ?",
+                (reencrypt_bytes(content), record_id),
+            )
+        counts["medical_record_files"] = len(ids)
+
     connection.commit()
     return counts
 

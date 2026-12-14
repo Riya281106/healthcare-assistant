@@ -47,6 +47,10 @@ class Settings:
     # Empty = nobody is bootstrapped as admin.
     ADMIN_EMAILS = _parse_admin_emails(os.getenv("ADMIN_EMAILS", ""))
 
+    # My Medical Records limits.
+    MAX_UPLOAD_MB: int = int(os.getenv("MAX_UPLOAD_MB", "10"))
+    MAX_RECORDS_PER_USER: int = int(os.getenv("MAX_RECORDS_PER_USER", "100"))
+
     # Maximum length of one chat message (characters).
     MAX_MESSAGE_CHARS: int = int(os.getenv("MAX_MESSAGE_CHARS", "2000"))
 

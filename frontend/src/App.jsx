@@ -9,6 +9,8 @@ import ConversationHistoryPage from "./ConversationHistoryPage.jsx";
 import RemindersPage from "./RemindersPage.jsx";
 import ProfilePage from "./ProfilePage.jsx";
 import KnowledgePage from "./KnowledgePage.jsx";
+import MedicalRecordsPage from "./MedicalRecordsPage.jsx";
+import { MicButton, PhotoButton, SpeakControls } from "./VoiceAndPhoto.jsx";
 import {
   sendChatMessage,
   deleteCareNavState,
@@ -213,6 +215,10 @@ function App() {
     }
   };
 
+  const addChatMessage = (role, content, tier = "general") => {
+    setMessages((prev) => [...prev, { role, content, tier: role === "user" ? null : tier, sources: [] }]);
+  };
+
   const handleKeyDown = (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
       sendMessage();
@@ -259,6 +265,10 @@ function App() {
     return <KnowledgePage onBack={() => setCurrentView("dashboard")} />;
   }
 
+  if (currentView === "medical-records") {
+    return <MedicalRecordsPage onBack={() => setCurrentView("dashboard")} />;
+  }
+
   if (currentView === "dashboard") {
     return (
       <div className="situation-space tier-bg-general">
@@ -287,6 +297,14 @@ function App() {
               </div>
               <p className="side-panel-email">{currentUser.email}</p>
               <div className="side-panel-actions">
+                <button
+                  onClick={() => {
+                    setPanelOpen(false);
+                    setCurrentView("medical-records");
+                  }}
+                >
+                  My Medical Records
+                </button>
                 <button
                   onClick={() => {
                     setPanelOpen(false);
@@ -413,6 +431,10 @@ function App() {
 
               {item.role === "assistant" && <TracePanel trace={item.trace} />}
 
+              {item.role === "assistant" && (
+                <SpeakControls text={item.content} language={item.language} />
+              )}
+
               {item.role === "assistant" &&
                 item.ui === "ask_location" &&
                 index === messages.length - 1 && (
@@ -467,6 +489,25 @@ function App() {
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={loading}
+        />
+        <PhotoButton
+          question={message}
+          disabled={loading}
+          onStart={(text) => {
+            setMessage("");
+            addChatMessage("user", text);
+            setLoading(true);
+          }}
+          onDone={(answer, tier) => {
+            addChatMessage("assistant", answer, tier);
+            setLoading(false);
+          }}
+        />
+        <MicButton
+          language={language}
+          disabled={loading}
+          onText={(text) => setMessage((old) => `${old} ${text}`.trim())}
+          onError={(text) => addChatMessage("assistant", text)}
         />
         <button onClick={sendMessage} disabled={loading}>
           {loading ? "..." : "Send"}

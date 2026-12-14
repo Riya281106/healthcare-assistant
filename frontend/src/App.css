@@ -1561,3 +1561,48 @@ body {
   font-size: 13px;
   margin: 0 0 10px;
 }
+
+/* My Medical Records */
+.record-item {
+  background: var(--db-surface);
+  border: 1px solid var(--db-line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  color: var(--db-ink);
+  overflow-wrap: anywhere;
+}
+
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.record-actions button {
+  background: transparent;
+  color: var(--db-ink);
+  border: 1px solid var(--db-line);
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+.record-actions button[aria-pressed="true"] { border-color: var(--db-calm); color: var(--db-calm); }
+.record-actions .record-delete { color: var(--db-coral); }
+.record-preview { max-width: 100%; border-radius: 8px; }
+.record-description { margin: 6px 0 0; font-size: 14px; }
+.record-answer { white-space: pre-wrap; line-height: 1.5; }
+.record-emergency { color: var(--db-coral); }
+.record-notice { color: var(--db-calm); }
+.record-search { margin-top: 24px; }
+
+.reminder-form textarea {
+  flex-basis: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--db-line);
+  border-radius: 8px;
+  font: inherit;
+  background: var(--db-surface);
+  color: var(--db-ink);
+}

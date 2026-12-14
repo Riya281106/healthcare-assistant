@@ -10,6 +10,8 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.conversation import router as conversation_router
 from app.api.routes.profile import router as profile_router
 from app.api.routes.rag import router as rag_router
+from app.api.routes.records import router as records_router
+from app.api.routes.media import router as media_router
 from app.api.routes.reminder import router as reminder_router
 from app.api.routes.summary import router as summary_router
 from app.core.auth_db import audit
@@ -69,6 +71,26 @@ app = FastAPI(
 # ==================================================
 # CORS CONFIGURATION
 # ==================================================
+
+# Refuse oversized uploads before the body is read. Registered before CORS so that
+# the browser still receives CORS headers on the refusal and can show the message.
+@app.middleware("http")
+async def limit_upload_size(request: Request, call_next):
+
+    path = request.url.path.rstrip("/")
+    if request.method == "POST" and path in ("/api/records", "/api/media/image", "/api/media/transcribe"):
+        length = request.headers.get("content-length")
+        if not length or not length.isdigit():
+            return JSONResponse(status_code=411, content={"detail": "Upload size is missing."})
+        # 64 KB allowance for the form fields around the file.
+        if int(length) > settings.MAX_UPLOAD_MB * 1024 * 1024 + 64 * 1024:
+            return JSONResponse(
+                status_code=413,
+                content={"detail": f"The file is larger than {settings.MAX_UPLOAD_MB} MB."},
+            )
+
+    return await call_next(request)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -137,6 +159,8 @@ app.include_router(conversation_router)
 app.include_router(reminder_router)
 app.include_router(summary_router)
 app.include_router(rag_router)
+app.include_router(records_router)
+app.include_router(media_router)
 
 
 # ==================================================

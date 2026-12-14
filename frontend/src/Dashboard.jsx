@@ -120,6 +120,7 @@ function Dashboard({ currentUser, onNavigate }) {
               <button onClick={() => onNavigate("chat")}>Ask AI Assistant</button>
               <button onClick={() => onNavigate("summary")}>View Health Summary</button>
               <button onClick={() => onNavigate("records")}>Health Records</button>
+              <button onClick={() => onNavigate("medical-records")}>My Medical Records</button>
               <button onClick={() => onNavigate("symptoms")}>Symptom Tracker</button>
               <button onClick={() => onNavigate("reminders")}>Reminders</button>
             </div>

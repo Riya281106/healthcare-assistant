@@ -26,6 +26,10 @@ pyasn1==0.6.4
 pyasn1_modules==0.4.2
 pycparser==3.0
 pydantic==2.13.4
+pypdf>=5,<7
+pypdfium2>=4.30
+Pillow>=10
+python-multipart>=0.0.20
 pydantic_core==2.46.4
 python-dotenv==1.2.2
 python-jose[cryptography]==3.5.0

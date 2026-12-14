@@ -112,8 +112,10 @@ export async function logoutEverywhereLocally() {
 export async function apiRequest(path, options = {}, _retried = false) {
   const token = getToken();
 
+  // For file uploads the browser sets the multipart Content-Type itself.
+  const isUpload = options.body instanceof FormData;
   const headers = {
-    "Content-Type": "application/json",
+    ...(isUpload ? {} : { "Content-Type": "application/json" }),
     ...(options.headers || {}),
   };
 
@@ -132,7 +134,9 @@ export async function apiRequest(path, options = {}, _retried = false) {
     }
   }
 
-  const data = await response.json().catch(() => null);
+  const data = options.asBlob && response.ok
+    ? await response.blob()
+    : await response.json().catch(() => null);
 
   if (response.status === 401) {
     window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
@@ -212,4 +216,62 @@ export function changePassword(currentPassword, newPassword) {
 
 export function resendVerification() {
   return apiRequest("/auth/resend-verification", { method: "POST", body: "{}" });
+}
+
+// ---- My Medical Records -----------------------------------------------------
+
+export function listMedicalRecords({ q = "", category = "" } = {}) {
+  return apiRequest(`/records?${new URLSearchParams({ q, category })}`);
+}
+
+export function uploadMedicalRecord({ file, title, category, description }) {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("title", title);
+  form.append("category", category);
+  form.append("description", description);
+  return apiRequest("/records", { method: "POST", body: form });
+}
+
+export function createMedicalNote({ title, text, category }) {
+  return apiRequest("/records/note", {
+    method: "POST",
+    body: JSON.stringify({ title, text, category }),
+  });
+}
+
+export function updateMedicalRecord(id, changes) {
+  return apiRequest(`/records/${id}`, { method: "PUT", body: JSON.stringify(changes) });
+}
+
+export function deleteMedicalRecord(id) {
+  return apiRequest(`/records/${id}`, { method: "DELETE" });
+}
+
+export function fetchMedicalRecordFile(id) {
+  return apiRequest(`/records/${id}/file`, { asBlob: true });
+}
+
+export function askAboutRecord(id, question) {
+  return apiRequest(`/records/${id}/ask`, { method: "POST", body: JSON.stringify({ question }) });
+}
+
+// ---- voice and photos -------------------------------------------------------
+
+export function transcribeAudio(blob, language) {
+  const form = new FormData();
+  form.append("file", blob, "recording");
+  form.append("language", language);
+  return apiRequest("/media/transcribe", { method: "POST", body: form });
+}
+
+export function askAboutPhoto(file, question) {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("question", question);
+  return apiRequest("/media/image", { method: "POST", body: form });
+}
+
+export function readRecordText(id) {
+  return apiRequest(`/records/${id}/read-text`, { method: "POST", body: "{}" });
 }

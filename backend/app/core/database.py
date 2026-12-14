@@ -453,6 +453,25 @@ def _create_schema():
     # WAL lets readers and a writer work at the same time (persists in the file).
     cursor.execute("PRAGMA journal_mode=WAL")
 
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS medical_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            category TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT,
+            filename TEXT NOT NULL,
+            mime_type TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL,
+            extracted_text TEXT,
+            content BLOB NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cursor.execute(
+        "CREATE INDEX IF NOT EXISTS idx_medical_records_user ON medical_records (user_id)"
+    )
+
     connection.commit()
 
     connection.close()
@@ -1747,6 +1766,7 @@ def cancel_appointment(user_id: str, ref: str):
 # ==================================================
 
 _USER_DATA_TABLES = (
+    "medical_records",
     "chat_messages", "health_records", "reminders", "user_memories",
     "session_state", "conversation_summaries", "appointments", "appointment_events",
 )
