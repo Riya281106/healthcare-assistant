@@ -339,7 +339,7 @@ def test_user_can_erase_all_their_data_and_even_the_account(real, alice, bob, pl
 
     gone = real.delete("/api/me/data?delete_account=true", headers=alice["headers"]).json()
     assert gone["account_deleted"] is True
-    login = real.post("/api/auth/login", json={"email": "alice@example.com", "password": "password123"})
+    login = real.post("/api/auth/login", json={"email": "alice@example.com", "password": "Sturdy-Pass-42"})
     assert login.status_code == 401
     assert real.delete("/api/me/data").status_code in (401, 403)
 
@@ -349,9 +349,9 @@ def test_user_can_erase_all_their_data_and_even_the_account(real, alice, bob, pl
 # ----------------------------------------------------------------------------
 
 def test_login_is_rate_limited_per_account_and_address(client, alice):
-    for _ in range(8):
+    for _ in range(5):   # the 5th wrong password also locks the account (see test_security_auth.py)
         assert client.post("/api/auth/login", json={"email": "alice@example.com", "password": "wrong-password"}).status_code == 401
-    blocked = client.post("/api/auth/login", json={"email": "alice@example.com", "password": "password123"})
+    blocked = client.post("/api/auth/login", json={"email": "alice@example.com", "password": "Sturdy-Pass-42"})
     assert blocked.status_code == 429                                  # even the right password waits
     assert "Too many" in blocked.json()["detail"]
 
@@ -365,7 +365,7 @@ def test_unknown_email_and_wrong_password_look_identical(client, alice):
 def test_sign_ups_are_rate_limited(client):
     codes = []
     for i in range(12):
-        codes.append(client.post("/api/auth/register", json={"name": f"U{i}x", "email": f"u{i}@example.com", "password": "password123"}).status_code)
+        codes.append(client.post("/api/auth/register", json={"name": f"U{i}x", "email": f"u{i}@example.com", "password": "Sturdy-Pass-42"}).status_code)
     assert codes[:10] == [201] * 10 and codes[10] == 429
 
 

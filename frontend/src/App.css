@@ -1549,3 +1549,15 @@ body {
   margin: 6px 0 0;
   padding-left: 18px;
 }
+
+.auth-hint {
+  color: var(--db-ink-dim);
+  font-size: 12px;
+  margin: 0 0 10px;
+}
+
+.auth-notice {
+  color: var(--db-calm);
+  font-size: 13px;
+  margin: 0 0 10px;
+}

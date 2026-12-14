@@ -12,6 +12,8 @@ from app.api.routes.profile import router as profile_router
 from app.api.routes.rag import router as rag_router
 from app.api.routes.reminder import router as reminder_router
 from app.api.routes.summary import router as summary_router
+from app.core.auth_db import audit
+from app.core.client_ip import client_ip
 from app.core.config import settings
 from app.core.database import (
     cancel_appointment,
@@ -149,6 +151,13 @@ def startup_event():
     init_db()
 
     logger.info("database initialized")
+
+    from app.core.crypto import has_dedicated_key
+    if not has_dedicated_key():
+        logger.warning(
+            "DATA_ENCRYPTION_KEY is not set: medical data is encrypted with a key derived from "
+            "SECRET_KEY. Set a dedicated DATA_ENCRYPTION_KEY and keep a safe copy of it."
+        )
 
     try:
 
@@ -481,12 +490,18 @@ def appointments_cancel(ref: str, current_user=Depends(get_current_user)):
 # ==================================================
 
 @app.delete("/api/me/data")
-def delete_my_data(delete_account: bool = False, current_user=Depends(get_current_user)):
+def delete_my_data(request: Request, delete_account: bool = False, current_user=Depends(get_current_user)):
     """Erase this user's chats, records, memories, reminders, summaries and appointment requests.
     With ?delete_account=true the login itself is removed as well."""
 
     counts = delete_all_user_data(str(current_user["id"]), delete_account=delete_account)
 
     logger.info("user erased their data (account_deleted=%s)", delete_account)
+    audit(
+        "data_erased",
+        actor_user_id=current_user["id"],
+        ip=client_ip(request),
+        detail={"account_deleted": bool(delete_account)},
+    )
 
     return {"deleted": True, "account_deleted": bool(delete_account), "counts": counts}

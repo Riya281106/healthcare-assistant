@@ -26,6 +26,13 @@ from fastapi.testclient import TestClient
 
 
 @pytest.fixture(autouse=True)
+def _clear_mail_outbox():
+    from app.core.mailer import OUTBOX
+    OUTBOX.clear()
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _clear_osm_cache():
     # The free-map search caches answers for 10 minutes; tests must not see each other's.
     import app.services.integrations.osm_places as osm_places
@@ -64,7 +71,7 @@ def client(tmp_path, monkeypatch):
     return TestClient(main.app)
 
 
-def register(client, name, email, password="password123"):
+def register(client, name, email, password="Sturdy-Pass-42"):
     response = client.post(
         "/api/auth/register",
         json={"name": name, "email": email, "password": password},
@@ -74,7 +81,20 @@ def register(client, name, email, password="password123"):
     return {
         "id": data["user"]["id"],
         "headers": {"Authorization": f"Bearer {data['access_token']}"},
+        "access_token": data["access_token"],
+        "refresh_token": data["refresh_token"],
+        "email": email,
+        "password": password,
     }
+
+
+def last_mail_token(to, key):
+    """Pull the one-time token out of the most recent development email sent to `to`."""
+    from app.core.mailer import OUTBOX
+    for mail in reversed(OUTBOX):
+        if mail["to"] == to and key in mail["body"]:
+            return mail["body"].split(key + "=")[1].split()[0]
+    raise AssertionError(f"no mail with {key} sent to {to}")
 
 
 @pytest.fixture()
@@ -89,4 +109,8 @@ def bob(client):
 
 @pytest.fixture()
 def admin(client):
-    return register(client, "Admin", "admin@example.com")
+    # ADMIN_EMAILS only grants the admin role once the address is verified.
+    account = register(client, "Admin", "admin@example.com")
+    token = last_mail_token("admin@example.com", "verify_token")
+    assert client.post("/api/auth/verify-email", json={"token": token}).status_code == 200
+    return account

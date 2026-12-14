@@ -1,9 +1,11 @@
 import time
 import traceback
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.api.deps import get_current_user, get_admin_user
+from app.core.auth_db import audit
+from app.core.client_ip import client_ip
 
 from app.services.rag.vector_store import (
     get_document_count,
@@ -51,7 +53,9 @@ def rag_stats(current_user=Depends(get_current_user)):
 # ==================================================
 
 @router.post("/reindex")
-def rag_reindex(force: bool = False, admin_user=Depends(get_admin_user)):
+def rag_reindex(request: Request, force: bool = False, admin_user=Depends(get_admin_user)):
+
+    audit("kb_reindex", actor_user_id=admin_user["id"], ip=client_ip(request), detail={"force": force})
 
     try:
 

@@ -25,3 +25,15 @@ backend/data/chroma/
 # SQLite write-ahead-log files (created now that WAL mode is on; they hold real data)
 backend/*.db-wal
 backend/*.db-shm
+
+# Database backups (contain emails and password hashes)
+backend/backups/
+
+.env
+backend/backups/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+venv/
+node_modules/

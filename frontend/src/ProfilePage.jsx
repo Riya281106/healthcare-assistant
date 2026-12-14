@@ -1,32 +1,12 @@
 import { useEffect, useState } from "react";
-
-const API_BASE = "http://127.0.0.1:8000/api";
-
-function getToken() {
-  return localStorage.getItem("authToken");
-}
+import { apiRequest } from "./api.js";
 
 async function fetchProfile() {
-  const response = await fetch(`${API_BASE}/profile/me`, {
-    headers: { Authorization: `Bearer ${getToken()}` },
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.detail || "Failed to load profile.");
-  return data;
+  return apiRequest("/profile/me");
 }
 
 async function saveProfile(fields) {
-  const response = await fetch(`${API_BASE}/profile/me`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${getToken()}`,
-    },
-    body: JSON.stringify(fields),
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.detail || "Failed to update profile.");
-  return data;
+  return apiRequest("/profile/me", { method: "PUT", body: JSON.stringify(fields) });
 }
 
 const EDITABLE_FIELDS = [

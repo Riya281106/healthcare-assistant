@@ -15,10 +15,36 @@ class Settings:
 
     SECRET_KEY: str = os.getenv("SECRET_KEY")
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
+    # Short-lived access token; the browser renews it with a rotating refresh token.
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
+    REFRESH_TOKEN_EXPIRE_DAYS: int = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "14"))
 
-    # Comma-separated login emails allowed to use admin-only endpoints
-    # (e.g. re-indexing the knowledge base). Empty = nobody is admin.
+    # Account lockout after repeated wrong passwords.
+    MAX_FAILED_LOGINS: int = int(os.getenv("MAX_FAILED_LOGINS", "5"))
+    LOCKOUT_MINUTES: int = int(os.getenv("LOCKOUT_MINUTES", "15"))
+
+    # One-time emailed links (verify email, reset password).
+    EMAIL_VERIFY_TOKEN_HOURS: int = int(os.getenv("EMAIL_VERIFY_TOKEN_HOURS", "48"))
+    PASSWORD_RESET_TOKEN_MINUTES: int = int(os.getenv("PASSWORD_RESET_TOKEN_MINUTES", "30"))
+    # When 1, login is refused until the email address is verified.
+    REQUIRE_EMAIL_VERIFICATION: bool = os.getenv("REQUIRE_EMAIL_VERIFICATION", "0").strip().lower() in ("1", "true", "yes")
+    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+
+    # Outgoing mail. With no SMTP_HOST the message is written to the server log
+    # (development only: the log then contains the link).
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+    SMTP_FROM: str = os.getenv("SMTP_FROM", "no-reply@healthcare-assistant.local")
+
+    # Number of reverse proxies in front of the app that you control. 0 = use the
+    # socket address. Needed so rate limits/lockouts see the real client address.
+    TRUSTED_PROXY_COUNT: int = int(os.getenv("TRUSTED_PROXY_COUNT", "0"))
+
+    # Comma-separated emails that become administrators, but ONLY once that email
+    # address has been verified (so nobody can claim it by registering first).
+    # Empty = nobody is bootstrapped as admin.
     ADMIN_EMAILS = _parse_admin_emails(os.getenv("ADMIN_EMAILS", ""))
 
     # Maximum length of one chat message (characters).
@@ -34,11 +60,11 @@ class Settings:
     ]
 
     # Appointment requests: the sandbox "demo partner hospital" that confirms
-    # instantly. Clearly labelled DEMO everywhere it appears. Set to 0 to hide it.
-    DEMO_PARTNER_ENABLED: bool = os.getenv("DEMO_PARTNER_ENABLED", "1").strip() not in ("0", "false", "no")
+    # instantly. Clearly labelled DEMO everywhere it appears. Off by default; set to 1 for a demo.
+    DEMO_PARTNER_ENABLED: bool = os.getenv("DEMO_PARTNER_ENABLED", "0").strip() not in ("0", "false", "no")
 
-    # The API docs page (/docs) is handy while developing; turn it off when deployed.
-    ENABLE_DOCS: bool = os.getenv("ENABLE_DOCS", "1").strip() not in ("0", "false", "no")
+    # The API docs page (/docs) is handy while developing; it is OFF unless you set ENABLE_DOCS=1.
+    ENABLE_DOCS: bool = os.getenv("ENABLE_DOCS", "0").strip() not in ("0", "false", "no")
 
 
 settings = Settings()
@@ -53,3 +79,14 @@ if len(settings.SECRET_KEY) < 32:
         "SECRET_KEY is shorter than 32 characters. Use a long random value, e.g. "
         "python -c \"import secrets; print(secrets.token_urlsafe(48))\""
     )
+
+
+# The sample values in .env.example are public. Using one as a real key would
+# make every token and every encrypted field effectively unprotected.
+for _name in ("SECRET_KEY", "DATA_ENCRYPTION_KEY"):
+    _value = os.getenv(_name) or ""
+    if _value.lower().startswith("change-me"):
+        raise ValueError(
+            f"{_name} is still the placeholder from .env.example. Generate a real one with: "
+            "python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+        )

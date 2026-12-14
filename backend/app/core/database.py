@@ -1,6 +1,47 @@
 import sqlite3
 import os
 import json
+
+from app.core.crypto import decrypt as _dec, encrypt as _enc
+
+
+def _dec_fields(row, fields):
+    """sqlite Row/dict -> dict with the listed columns decrypted."""
+    data = dict(row)
+    for field in fields:
+        if field in data:
+            data[field] = _dec(data[field])
+    return data
+
+
+def _enc_json(value):
+    return _enc(json.dumps(value))
+
+
+def _num(value, cast):
+    """Decrypted profile numbers come back as text; give the API real numbers again."""
+    if value is None or value == "":
+        return None
+    try:
+        return int(float(value)) if cast is int else float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+# Profile columns that hold health/personal details and are stored encrypted.
+# (name and email stay readable: they are needed to log in and to send mail.)
+_PROFILE_ENCRYPTED = (
+    "age", "gender", "date_of_birth", "phone", "blood_group", "height_cm", "weight_kg",
+    "allergies", "chronic_conditions", "emergency_contact_name", "emergency_contact_phone",
+)
+
+
+def _profile_row(row):
+    profile = _dec_fields(row, _PROFILE_ENCRYPTED)
+    profile["age"] = _num(profile.get("age"), int)
+    profile["height_cm"] = _num(profile.get("height_cm"), float)
+    profile["weight_kg"] = _num(profile.get("weight_kg"), float)
+    return profile
 # ==================================================
 # DATABASE PATH
 # ==================================================
@@ -39,7 +80,7 @@ def get_connection():
 # INITIALIZE DATABASE
 # ==================================================
 
-def init_db():
+def _create_schema():
 
     connection = get_connection()
 
@@ -405,12 +446,28 @@ def init_db():
     for statement in index_statements:
         cursor.execute(statement)
 
+    # Authentication state: roles, sessions, one-time tokens, audit log.
+    from app.core.auth_db import ensure_schema
+    ensure_schema(connection)
+
     # WAL lets readers and a writer work at the same time (persists in the file).
     cursor.execute("PRAGMA journal_mode=WAL")
 
     connection.commit()
 
     connection.close()
+
+
+
+
+def init_db():
+
+    _create_schema()
+
+    # One-time, idempotent: encrypt any plaintext rows left by earlier versions.
+    # Runs in its own function so no schema-creation statement is still open.
+    from app.core.data_migration import migrate_on_startup
+    migrate_on_startup()
 
 
 # ==================================================
@@ -457,6 +514,8 @@ def create_user(
             id,
             name,
             email,
+            role,
+            email_verified,
             created_at
         FROM users
         WHERE id = ?
@@ -486,6 +545,8 @@ def get_user_by_email(email: str):
             name,
             email,
             password AS password_hash,
+            role,
+            email_verified,
             created_at
         FROM users
         WHERE email = ?
@@ -520,6 +581,8 @@ def get_user_by_id(user_id: int):
             name,
             email,
             password AS password_hash,
+            role,
+            email_verified,
             created_at
         FROM users
         WHERE id = ?
@@ -549,6 +612,8 @@ def save_message(
     role: str,
     message: str
 ):
+
+    message = _enc(message)
 
     connection = get_connection()
 
@@ -620,7 +685,7 @@ def get_recent_messages(
 
         messages.append({
             "role": row["role"],
-            "message": row["message"],
+            "message": _dec(row["message"]),
             "created_at": row["created_at"]
         })
 
@@ -660,6 +725,11 @@ def save_health_record(
     duration_text: str = None
 ):
 
+    record_content = _enc(record_content)
+    symptom_name = _enc(symptom_name)
+    severity = _enc(severity)
+    duration_text = _enc(duration_text)
+
     connection = get_connection()
 
     cursor = connection.cursor()
@@ -693,6 +763,10 @@ def save_health_record(
 
     connection.close()
 def update_health_record_fields(record_id, symptom_name, severity, duration_text):
+
+    symptom_name = _enc(symptom_name)
+    severity = _enc(severity)
+    duration_text = _enc(duration_text)
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -728,7 +802,7 @@ def get_null_symptom_records():
     rows = cursor.fetchall()
     conn.close()
 
-    return rows
+    return [(row["id"], _dec(row["record_content"])) for row in rows]
 
 def get_health_records(
     user_id: str,
@@ -769,7 +843,7 @@ def get_health_records(
 
 
     return [
-        dict(row)
+        _dec_fields(row, ("record_content",))
         for row in rows
     ]
 
@@ -822,7 +896,7 @@ def get_symptom_history(
 
 
     return [
-        dict(row)
+        _dec_fields(row, ("symptom_name", "severity", "duration_text", "record_content"))
         for row in rows
     ]
 
@@ -836,6 +910,8 @@ def save_user_memory(
     memory_type: str,
     memory_content: str
 ):
+
+    memory_content = _enc(memory_content)
 
     connection = get_connection()
 
@@ -887,7 +963,7 @@ def save_user_memory(
     connection.close()
 
 
-    return dict(memory)
+    return _dec_fields(memory, ("memory_content",))
 
 
 def get_user_memories(
@@ -929,7 +1005,7 @@ def get_user_memories(
 
 
     return [
-        dict(row)
+        _dec_fields(row, ("memory_content",))
         for row in rows
     ]
 
@@ -940,47 +1016,28 @@ def find_duplicate_memory(
     memory_content: str
 ):
 
+    # memory_content is encrypted in the database, so it cannot be compared in SQL.
+    # One user's memories are few; compare after decrypting.
     connection = get_connection()
 
-    cursor = connection.cursor()
-
-
-    cursor.execute(
-        """
-        SELECT
-            id,
-            memory_type,
-            memory_content,
-            created_at
-
-        FROM user_memories
-
-        WHERE
-            user_id = ?
-            AND memory_type = ?
-            AND LOWER(memory_content) = LOWER(?)
-
-        LIMIT 1
-        """,
-        (
-            user_id,
-            memory_type,
-            memory_content
-        )
-    )
-
-
-    row = cursor.fetchone()
+    rows = connection.execute(
+        "SELECT id, memory_type, memory_content, created_at FROM user_memories "
+        "WHERE user_id = ? AND memory_type = ? ORDER BY id DESC",
+        (user_id, memory_type)
+    ).fetchall()
 
     connection.close()
 
+    wanted = (memory_content or "").lower()
 
-    if row:
+    for row in rows:
 
-        return dict(row)
+        candidate = _dec_fields(row, ("memory_content",))
+
+        if (candidate["memory_content"] or "").lower() == wanted:
+            return candidate
 
     return None
-
 
 # ==================================================
 # REMINDERS
@@ -996,6 +1053,8 @@ def save_reminder(
     from app.utils.reminder_time_parser import compute_due_at
 
     due_at = compute_due_at(reminder_time)
+
+    reminder_text = _enc(reminder_text)
 
     connection = get_connection()
 
@@ -1045,7 +1104,7 @@ def save_reminder(
     connection.close()
 
 
-    return dict(reminder)
+    return _dec_fields(reminder, ("reminder_text",))
 
 
 def get_user_reminders(user_id: str):
@@ -1077,7 +1136,7 @@ def get_user_reminders(user_id: str):
 
 
     return [
-        dict(row)
+        _dec_fields(row, ("reminder_text",))
         for row in rows
     ]
 
@@ -1112,7 +1171,7 @@ def get_due_reminders(user_id: str):
 
     rows = cursor.fetchall()
 
-    due_reminders = [dict(row) for row in rows]
+    due_reminders = [_dec_fields(row, ("reminder_text",)) for row in rows]
 
     for reminder in due_reminders:
 
@@ -1146,47 +1205,28 @@ def find_duplicate_reminder(
     frequency: str
 ):
 
+    # reminder_text is encrypted, so the text is compared in Python.
     connection = get_connection()
 
-    cursor = connection.cursor()
-
-
-    cursor.execute(
-        """
-        SELECT *
-
-        FROM reminders
-
-        WHERE
-            user_id = ?
-            AND LOWER(reminder_text) = LOWER(?)
-            AND COALESCE(reminder_time, '') =
-                COALESCE(?, '')
-            AND frequency = ?
-            AND status = 'active'
-
-        LIMIT 1
-        """,
-        (
-            user_id,
-            reminder_text,
-            reminder_time,
-            frequency
-        )
-    )
-
-
-    row = cursor.fetchone()
+    rows = connection.execute(
+        "SELECT * FROM reminders WHERE user_id = ? "
+        "AND COALESCE(reminder_time, '') = COALESCE(?, '') "
+        "AND frequency = ? AND status = 'active'",
+        (user_id, reminder_time, frequency)
+    ).fetchall()
 
     connection.close()
 
+    wanted = (reminder_text or "").lower()
 
-    if row:
+    for row in rows:
 
-        return dict(row)
+        candidate = _dec_fields(row, ("reminder_text",))
+
+        if (candidate["reminder_text"] or "").lower() == wanted:
+            return candidate
 
     return None
-
 
 def find_matching_reminder(
     user_id: str,
@@ -1195,43 +1235,23 @@ def find_matching_reminder(
 
     connection = get_connection()
 
-    cursor = connection.cursor()
-
-
-    cursor.execute(
-        """
-        SELECT *
-
-        FROM reminders
-
-        WHERE
-            user_id = ?
-            AND status = 'active'
-            AND LOWER(reminder_text)
-                LIKE '%' || LOWER(?) || '%'
-
-        ORDER BY id DESC
-
-        LIMIT 1
-        """,
-        (
-            user_id,
-            reminder_text
-        )
-    )
-
-
-    row = cursor.fetchone()
+    rows = connection.execute(
+        "SELECT * FROM reminders WHERE user_id = ? AND status = 'active' ORDER BY id DESC",
+        (user_id,)
+    ).fetchall()
 
     connection.close()
 
+    wanted = (reminder_text or "").lower()
 
-    if row:
+    for row in rows:
 
-        return dict(row)
+        candidate = _dec_fields(row, ("reminder_text",))
+
+        if wanted in (candidate["reminder_text"] or "").lower():
+            return candidate
 
     return None
-
 
 def deactivate_reminder(
     reminder_id: int
@@ -1370,7 +1390,7 @@ def get_user_profile(user_id):
     if row is None:
         return None
 
-    return dict(row)
+    return _profile_row(row)
 
 
 def update_user_profile(user_id, profile_data):
@@ -1394,7 +1414,10 @@ def update_user_profile(user_id, profile_data):
     set_clause = ", ".join(
         f"{field} = ?" for field in fields_to_update
     )
-    values = list(fields_to_update.values())
+    values = [
+        _enc(value) if field in _PROFILE_ENCRYPTED else value
+        for field, value in fields_to_update.items()
+    ]
     values.append(user_id)
 
     connection = get_connection()
@@ -1444,7 +1467,7 @@ def get_conversation_summary(user_id: str):
     if row is None:
         return None
 
-    summary = dict(row)
+    summary = _dec_fields(row, ("overall_summary", "main_concerns", "symptoms", "medicines", "health_observations", "recommended_actions"))
 
     # Decode the JSON-encoded list fields back into Python lists
     for field in ("main_concerns", "symptoms", "medicines", "health_observations", "recommended_actions"):
@@ -1464,6 +1487,8 @@ def upsert_conversation_summary(
     urgency_level: str,
     recommended_actions: list
 ):
+
+    overall_summary = _enc(overall_summary)
 
     connection = get_connection()
     cursor = connection.cursor()
@@ -1496,12 +1521,12 @@ def upsert_conversation_summary(
         (
             user_id,
             overall_summary,
-            json.dumps(main_concerns),
-            json.dumps(symptoms),
-            json.dumps(medicines),
-            json.dumps(health_observations),
+            _enc_json(main_concerns),
+            _enc_json(symptoms),
+            _enc_json(medicines),
+            _enc_json(health_observations),
             urgency_level,
-            json.dumps(recommended_actions)
+            _enc_json(recommended_actions)
         )
     )
 
@@ -1534,7 +1559,7 @@ def get_session_state(user_id: str, state_key: str):
         return None, None
 
     try:
-        return _json.loads(row["state_json"]), row["updated_at"]
+        return _json.loads(_dec(row["state_json"])), row["updated_at"]
     except ValueError:
         return None, None
 
@@ -1553,7 +1578,7 @@ def set_session_state(user_id: str, state_key: str, state: dict):
             ON CONFLICT(user_id, state_key)
             DO UPDATE SET state_json = excluded.state_json, updated_at = CURRENT_TIMESTAMP
             """,
-            (user_id, state_key, _json.dumps(state, ensure_ascii=False))
+            (user_id, state_key, _enc(_json.dumps(state, ensure_ascii=False)))
         )
         connection.commit()
     finally:
@@ -1739,6 +1764,8 @@ def delete_all_user_data(user_id: str, delete_account: bool = False) -> dict:
             counts[table] = cursor.rowcount
 
         if delete_account:
+            connection.execute("DELETE FROM auth_sessions WHERE user_id = ?", (int(user_id),))
+            connection.execute("DELETE FROM one_time_tokens WHERE user_id = ?", (int(user_id),))
             cursor = connection.execute("DELETE FROM users WHERE id = ?", (int(user_id),))
             counts["users"] = cursor.rowcount
 

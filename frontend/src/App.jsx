@@ -9,7 +9,15 @@ import ConversationHistoryPage from "./ConversationHistoryPage.jsx";
 import RemindersPage from "./RemindersPage.jsx";
 import ProfilePage from "./ProfilePage.jsx";
 import KnowledgePage from "./KnowledgePage.jsx";
-import { sendChatMessage, deleteCareNavState, deleteMyData, AUTH_EXPIRED_EVENT } from "./api.js";
+import {
+  sendChatMessage,
+  deleteCareNavState,
+  deleteMyData,
+  AUTH_EXPIRED_EVENT,
+  saveSession,
+  clearSession,
+  logoutEverywhereLocally,
+} from "./api.js";
 import {
   LanguageSelect,
   LocationPrompt,
@@ -36,24 +44,30 @@ function App() {
     JSON.parse(localStorage.getItem("currentUser") || "null")
   );
 
-  const handleLoginSuccess = (token, user) => {
-    localStorage.setItem("authToken", token);
-    localStorage.setItem("currentUser", JSON.stringify(user));
-    setAuthToken(token);
-    setCurrentUser(user);
+  const handleLoginSuccess = (data) => {
+    saveSession(data);
+    setAuthToken(data.access_token);
+    setCurrentUser(data.user);
   };
 
+  // Manual logout: also ends the session on the server so the tokens stop working.
   const handleLogout = () => {
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("currentUser");
+    logoutEverywhereLocally();
     setAuthToken(null);
     setCurrentUser(null);
   };
 
-  // If any request gets a 401 (expired/invalid login), go back to the login screen.
+  // A request got a 401 that could not be renewed: the session is already invalid
+  // on the server, so just forget it locally and show the login screen.
+  const handleSessionExpired = () => {
+    clearSession();
+    setAuthToken(null);
+    setCurrentUser(null);
+  };
+
   useEffect(() => {
-    window.addEventListener(AUTH_EXPIRED_EVENT, handleLogout);
-    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleLogout);
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleSessionExpired);
   }, []);
 
   const [message, setMessage] = useState("");

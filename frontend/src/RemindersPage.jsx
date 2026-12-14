@@ -1,50 +1,19 @@
 import { useEffect, useState } from "react";
-import { getReminders } from "./api.js";
-
-const API_BASE = "http://127.0.0.1:8000/api";
-
-function getToken() {
-  return localStorage.getItem("authToken");
-}
+import { apiRequest, getReminders } from "./api.js";
 
 async function createReminder(reminderText, reminderTime, frequency) {
-  const response = await fetch(`${API_BASE}/reminders`, {
+  return apiRequest("/reminders", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${getToken()}`,
-    },
     body: JSON.stringify({
       reminder_text: reminderText,
       reminder_time: reminderTime || null,
       frequency: frequency || "once",
     }),
   });
-
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(data?.detail || "Failed to create reminder.");
-  }
-
-  return data;
 }
 
 async function cancelReminder(reminderId) {
-  const response = await fetch(`${API_BASE}/reminders/${reminderId}`, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${getToken()}`,
-    },
-  });
-
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(data?.detail || "Failed to cancel reminder.");
-  }
-
-  return data;
+  return apiRequest(`/reminders/${reminderId}`, { method: "DELETE" });
 }
 
 function RemindersPage({ onBack }) {
