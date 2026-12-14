@@ -803,7 +803,7 @@ def _el(i, name, phone=None, lat=18.94, lon=72.84):
     return {"type": "node", "id": i, "lat": lat + i * 0.001, "lon": lon, "tags": tags}
 
 
-def test_osm_search_widens_radius_and_returns_only_matches(monkeypatch):
+def test_osm_search_widens_radius_fills_with_labelled_general_hospitals_and_ranks(monkeypatch):
     monkeypatch.setattr(osm, "geocode", lambda pin, loc: (18.9322, 72.8353))
     eye_radii = []
 
@@ -817,8 +817,11 @@ def test_osm_search_widens_radius_and_returns_only_matches(monkeypatch):
     places = osm.search_facilities("eye", "400001", None, limit=10)
 
     assert eye_radii == [4000, 10000, 25000]                          # kept widening: never reached 10
-    assert [p["name"] for p in places] == ["Near Eye Care", "Far Eye Centre"]   # no general fillers
-
+    assert len(places) == 10
+    assert [p["name"] for p in places[:2]] == ["Near Eye Care", "Far Eye Centre"]    # eye matches first, nearest first
+    assert all(p["specialty_match"] for p in places[:2])
+    assert not any(p["specialty_match"] for p in places[2:])         # the rest are labelled as general hospitals
+    assert all(p["lat"] and p["lon"] for p in places)                # coordinates kept for directions links
 
 
 def test_osm_ranking_prefers_listed_phone_slightly():
