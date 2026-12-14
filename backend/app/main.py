@@ -12,6 +12,7 @@ from app.api.routes.profile import router as profile_router
 from app.api.routes.rag import router as rag_router
 from app.api.routes.records import router as records_router
 from app.api.routes.media import router as media_router
+from app.api.routes.hospitals import router as hospitals_router
 from app.api.routes.reminder import router as reminder_router
 from app.api.routes.summary import router as summary_router
 from app.core.auth_db import audit
@@ -161,6 +162,7 @@ app.include_router(summary_router)
 app.include_router(rag_router)
 app.include_router(records_router)
 app.include_router(media_router)
+app.include_router(hospitals_router)
 
 
 # ==================================================

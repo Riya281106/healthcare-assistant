@@ -515,7 +515,7 @@ def handle_global(user_id: str, text: str, state: dict) -> Optional[Tuple[dict, 
     if _CANCEL_APPT.search(text):
         ref_match = _REF.search(text)
         mine = list_appointments(user_id, limit=20)
-        active = [a for a in mine if a["status"] in ("requested", "confirmed")]
+        active = [a for a in mine if a["status"] in ("requested", "confirmed", "saved")]
         if ref_match:
             appt = get_appointment(user_id, ref_match.group(0))
             if not appt:

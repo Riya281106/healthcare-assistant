@@ -23,7 +23,7 @@ from typing import List, Optional
 import requests
 
 from app.core.logging_config import get_logger
-from app.services.facilities.maharashtra import in_maharashtra_box
+from app.services.facilities.maharashtra import in_maharashtra_box, MH_BBOX
 from app.services.integrations.google_places import PlacesUnavailable
 
 logger = get_logger("osm_places")
@@ -371,7 +371,39 @@ def search_facilities(
     (`specialty_match` False), because they may have the department but the map data cannot say.
     """
     lat, lon = geocode(pin, locality)
+    return search_around(specialty_key, lat, lon, emergency, limit)
 
+
+def search_by_name(name: str, lat: Optional[float] = None, lon: Optional[float] = None) -> List[dict]:
+    """Health facilities in Maharashtra matching a name. Distance only when a position is given."""
+    south, north, west, east = MH_BBOX
+    params = {
+        "q": name, "format": "jsonv2", "limit": 20, "extratags": 1, "addressdetails": 1,
+        "countrycodes": "in", "viewbox": f"{west},{north},{east},{south}", "bounded": 1,
+    }
+    try:
+        resp = requests.get(NOMINATIM_URL, params=params, headers={"User-Agent": USER_AGENT}, timeout=NEARBY_TIMEOUT)
+        resp.raise_for_status()
+        results = resp.json()
+    except (requests.RequestException, ValueError) as exc:
+        logger.warning("nominatim name search failed: %s", _describe(exc))
+        raise PlacesUnavailable(f"nominatim {type(exc).__name__}") from exc
+
+    known = lat is not None and lon is not None
+    results = [r for r in results
+               if ((r.get("address") or {}).get("state") or "Maharashtra") == "Maharashtra"
+               or ((r.get("address") or {}).get("state") or "") == "महाराष्ट्र"]
+    places = parse_nominatim_results(results, lat if known else 0.0, lon if known else 0.0)
+    for place in places:
+        place["specialty_match"] = True
+        if not known:
+            place["distance_km"] = None
+    return places[:10]
+
+
+def search_around(specialty_key: str, lat: float, lon: float, emergency: bool = False,
+                  limit: int = 10) -> List[dict]:
+    """Nearest matching facilities around a position, up to `limit`."""
     cache_key = (specialty_key, round(lat, 3), round(lon, 3), bool(emergency), limit)
     cached = _cache_get(cache_key)
     if cached is not None:

@@ -275,3 +275,14 @@ export function askAboutPhoto(file, question) {
 export function readRecordText(id) {
   return apiRequest(`/records/${id}/read-text`, { method: "POST", body: "{}" });
 }
+
+// ---- hospitals and appointments --------------------------------------------
+
+const post = (path, body) => apiRequest(path, { method: "POST", body: JSON.stringify(body) });
+
+export const searchHospitals = (criteria) => post("/hospitals/search", criteria);
+export const findBookingPage = (website) => post("/hospitals/booking-link", { website });
+export const saveAppointment = (details) => post("/appointments", details);
+export const cancelAppointment = (ref) => post(`/appointments/${ref}/cancel`, {});
+export const updateAppointment = (ref, changes) =>
+  apiRequest(`/appointments/${ref}`, { method: "PUT", body: JSON.stringify(changes) });

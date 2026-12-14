@@ -1746,7 +1746,7 @@ def cancel_appointment(user_id: str, ref: str):
         cursor = connection.execute(
             """
             UPDATE appointments SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
-            WHERE user_id = ? AND ref = ? AND status IN ('requested', 'confirmed')
+            WHERE user_id = ? AND ref = ? AND status IN ('requested', 'confirmed', 'saved')
             """,
             (str(user_id), ref),
         )
@@ -1759,6 +1759,29 @@ def cancel_appointment(user_id: str, ref: str):
         return _appointment_row_to_dict(row)
     finally:
         connection.close()
+
+
+def update_saved_appointment(user_id: str, ref: str, preferred_date: str, preferred_slot: str, reason: str):
+    """Edit an appointment the user noted down themselves. Returns None if there is no such one."""
+    connection = get_connection()
+
+    try:
+        ref = (ref or "").upper()
+        cursor = connection.execute(
+            """
+            UPDATE appointments SET preferred_date = ?, preferred_slot = ?, reason = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE user_id = ? AND ref = ? AND status = 'saved'
+            """,
+            (preferred_date, preferred_slot, _enc(reason), str(user_id), ref),
+        )
+        if cursor.rowcount:
+            _log_appointment_event(connection, ref, str(user_id), "edited by user")
+        connection.commit()
+    finally:
+        connection.close()
+
+    return get_appointment(user_id, ref) if cursor.rowcount else None
 
 
 # ==================================================

@@ -16,10 +16,9 @@ logger = get_logger("media")
 
 media_limiter = RateLimiter(max_calls=12, window_seconds=60)
 
-PHOTO_DISCLAIMER = (
-    "A photo cannot give a diagnosis and the AI can be wrong. Please show it to a doctor."
-)
+PHOTO_DISCLAIMER = "A photo cannot give a diagnosis and the AI can be wrong."
 PHOTO_PROMPT = (
+    "If the photo has nothing to do with health or the body, say so in one sentence and stop. "
     "You are a cautious health information assistant looking at a user's photo. "
     "Describe only what is clearly visible and say what you cannot tell. Never give a "
     "diagnosis, never name a medicine dose, and do not identify any person. Say when the "

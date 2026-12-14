@@ -10,6 +10,8 @@ import RemindersPage from "./RemindersPage.jsx";
 import ProfilePage from "./ProfilePage.jsx";
 import KnowledgePage from "./KnowledgePage.jsx";
 import MedicalRecordsPage from "./MedicalRecordsPage.jsx";
+import HospitalsPage from "./HospitalsPage.jsx";
+import AppointmentsPage from "./AppointmentsPage.jsx";
 import { MicButton, PhotoButton, SpeakControls } from "./VoiceAndPhoto.jsx";
 import {
   sendChatMessage,
@@ -265,6 +267,14 @@ function App() {
     return <KnowledgePage onBack={() => setCurrentView("dashboard")} />;
   }
 
+  if (currentView === "hospitals") {
+    return <HospitalsPage onBack={() => setCurrentView("dashboard")} />;
+  }
+
+  if (currentView === "appointments") {
+    return <AppointmentsPage onBack={() => setCurrentView("dashboard")} />;
+  }
+
   if (currentView === "medical-records") {
     return <MedicalRecordsPage onBack={() => setCurrentView("dashboard")} />;
   }
@@ -297,6 +307,12 @@ function App() {
               </div>
               <p className="side-panel-email">{currentUser.email}</p>
               <div className="side-panel-actions">
+                <button onClick={() => { setPanelOpen(false); setCurrentView("hospitals"); }}>
+                  Find Hospitals
+                </button>
+                <button onClick={() => { setPanelOpen(false); setCurrentView("appointments"); }}>
+                  Appointments
+                </button>
                 <button
                   onClick={() => {
                     setPanelOpen(false);

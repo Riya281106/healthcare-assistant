@@ -1606,3 +1606,17 @@ body {
   background: var(--db-surface);
   color: var(--db-ink);
 }
+
+/* The header sits on a dark background on every screen. */
+.tier-bg-general .top-bar-brand, .situation-space .top-bar-brand { color: var(--db-ink); }
+
+/* Hospital locator */
+.hospital-map { height: 320px; border-radius: 10px; margin-top: 16px; z-index: 0; }
+.record-actions a {
+  color: var(--db-ink);
+  border: 1px solid var(--db-line);
+  border-radius: 8px;
+  padding: 7px 12px;
+  text-decoration: none;
+  font-size: 13px;
+}
