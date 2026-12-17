@@ -1,0 +1,43 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { API_BASE } from "./api.js";
+import "./nav.css";
+
+export default function AdminPage() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    fetch(`${API_BASE}/admin/overview`, { headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` } })
+      .then(async (r) => {
+        if (r.ok) return setData(await r.json());
+        setError(r.status === 403 ? "This account is not an admin." : "Sign in again, then reopen this page.");
+      })
+      .catch(() => setError("The server is not reachable. Start the backend and reload."));
+  }, []);
+  const table = (title, heads, rows) => (
+    <>
+      <h2>{title}</h2>
+      <div className="admin-scroll">
+        <table>
+          <thead><tr>{heads.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+          <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </>
+  );
+  return (
+    <main className="admin">
+      <Link to="/app">Back to app</Link>
+      <h1>Admin</h1>
+      {error && <p role="alert">{error}</p>}
+      {!data && !error && <p>Loading…</p>}
+      {data && (
+        <>
+          <p>{data.users.length} registered accounts, {data.users.filter((u) => u.role === "admin").length} admin</p>
+          {table("Accounts", ["Name", "Email", "Role", "Joined"], data.users.map((u) => [u.name, u.email, u.role, u.created_at]))}
+          {table("Recent security events", ["Time", "Action", "Outcome"], data.events.map((e) => [e.created_at, e.action, e.outcome]))}
+        </>
+      )}
+    </main>
+  );
+}

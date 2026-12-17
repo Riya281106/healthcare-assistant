@@ -20,7 +20,7 @@ function Auth({ onLoginSuccess }) {
   const [verifyToken] = useState(() => readLinkToken("verify_token"));
   const [resetToken] = useState(() => readLinkToken("reset_token"));
 
-  const [mode, setMode] = useState(resetToken ? "reset" : "login");
+  const [mode, setMode] = useState(resetToken ? "reset" : readLinkToken("mode") === "register" ? "register" : "login");
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

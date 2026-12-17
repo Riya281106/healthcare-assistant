@@ -1,5 +1,9 @@
 import { useRef, useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import "./App.css";
+import "./light.css";
+import AppNav from "./AppNav.jsx";
+import ModuleGrid from "./ModuleGrid.jsx";
 import Auth from "./Auth.jsx";
 import HealthRecordsPage from "./HealthRecordsPage.jsx";
 import SymptomTimelinePage from "./SymptomTimelinePage.jsx";
@@ -76,7 +80,11 @@ function App() {
 
   const [message, setMessage] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
-  const [currentView, setCurrentView] = useState("dashboard");
+  // The current screen now lives in the address bar: /app -> dashboard, /app/records -> records, ...
+  const { view } = useParams();
+  const navigate = useNavigate();
+  const currentView = view || "dashboard";
+  const setCurrentView = (next) => navigate(next === "dashboard" ? "/app" : `/app/${next}`);
   const [currentTier, setCurrentTier] = useState("general");
 
   const [messages, setMessages] = useState([
@@ -231,72 +239,59 @@ function App() {
     return <Auth onLoginSuccess={handleLoginSuccess} />;
   }
 
+  const page = (el) => (<><AppNav name={currentUser.name} onLogout={handleLogout} />{el}</>);
+
   if (currentView === "records") {
-    return (
-      <HealthRecordsPage
+    return page(<HealthRecordsPage
         onBack={() => setCurrentView("chat")}
-      />
-    );
+      />);
   }
 
   if (currentView === "symptoms") {
-    return (
-      <SymptomTimelinePage
+    return page(<SymptomTimelinePage
         onBack={() => setCurrentView("dashboard")}
-      />
-    );
+      />);
   }
 
   if (currentView === "profile") {
-    return <ProfilePage onBack={() => setCurrentView("dashboard")} />;
+    return page(<ProfilePage onBack={() => setCurrentView("dashboard")} />);
   }
 
   if (currentView === "reminders") {
-    return <RemindersPage onBack={() => setCurrentView("dashboard")} />;
+    return page(<RemindersPage onBack={() => setCurrentView("dashboard")} />);
   }
 
   if (currentView === "history") {
-    return <ConversationHistoryPage onBack={() => setCurrentView("dashboard")} />;
+    return page(<ConversationHistoryPage onBack={() => setCurrentView("dashboard")} />);
   }
 
   if (currentView === "summary") {
-    return <HealthSummaryPage onBack={() => setCurrentView("dashboard")} />;
+    return page(<HealthSummaryPage onBack={() => setCurrentView("dashboard")} />);
   }
 
   if (currentView === "knowledge") {
-    return <KnowledgePage onBack={() => setCurrentView("dashboard")} />;
+    return page(<KnowledgePage onBack={() => setCurrentView("dashboard")} />);
   }
 
   if (currentView === "hospitals") {
-    return <HospitalsPage onBack={() => setCurrentView("dashboard")} />;
+    return page(<HospitalsPage onBack={() => setCurrentView("dashboard")} />);
   }
 
   if (currentView === "appointments") {
-    return <AppointmentsPage onBack={() => setCurrentView("dashboard")} />;
+    return page(<AppointmentsPage onBack={() => setCurrentView("dashboard")} />);
   }
 
   if (currentView === "medical-records") {
-    return <MedicalRecordsPage onBack={() => setCurrentView("dashboard")} />;
+    return page(<MedicalRecordsPage onBack={() => setCurrentView("dashboard")} />);
   }
 
   if (currentView === "dashboard") {
     return (
       <div className="situation-space tier-bg-general">
-        <header className="top-bar">
-          <div className="top-bar-brand">
-            <span className="brand-dot"></span>
-            Healthcare AI
-          </div>
-          <button
-            className="panel-toggle"
-            onClick={() => setPanelOpen(true)}
-            aria-label="Open menu"
-          >
-            {currentUser.name?.[0]?.toUpperCase() || "U"}
-          </button>
-        </header>
+        <AppNav name={currentUser.name} onLogout={handleLogout} onMore={() => setPanelOpen(true)} />
 
         <Dashboard currentUser={currentUser} onNavigate={setCurrentView} />
+        <ModuleGrid signedIn />
 
         {panelOpen && (
           <div className="panel-overlay" onClick={() => setPanelOpen(false)}>
@@ -378,11 +373,9 @@ function App() {
     <div className={`situation-space tier-bg-${currentTier}`}>
       {/* ================= TOP BAR ================= */}
 
+      <AppNav name={currentUser.name} onLogout={handleLogout} onMore={() => setPanelOpen(true)} />
       <header className="top-bar">
-        <div className="top-bar-brand">
-          <span className="brand-dot"></span>
-          Healthcare AI
-        </div>
+        <span />
 
         <LanguageSelect
           value={language}
@@ -390,13 +383,7 @@ function App() {
           disabled={loading}
         />
 
-        <button
-          className="panel-toggle"
-          onClick={() => setPanelOpen(true)}
-          aria-label="Open menu"
-        >
-          {currentUser.name?.[0]?.toUpperCase() || "U"}
-        </button>
+        
       </header>
 
       {/* ================= CONVERSATION ================= */}
