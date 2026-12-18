@@ -7,9 +7,6 @@ function HealthSummaryPage({ onBack }) {
   const [error, setError] = useState("");
 
   const loadSummary = async () => {
-    setLoading(true);
-    setError("");
-
     try {
       const data = await getSummary();
       setSummary(data);
@@ -24,8 +21,17 @@ function HealthSummaryPage({ onBack }) {
     }
   };
 
-  useEffect(() => {
+  // Used by the Retry/Refresh buttons; the first load starts with loading=true already.
+  const reload = () => {
+    setLoading(true);
+    setError("");
     loadSummary();
+  };
+
+  // Deferred one tick so the effect itself does not set state synchronously.
+  useEffect(() => {
+    const timer = setTimeout(loadSummary, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
@@ -43,7 +49,7 @@ function HealthSummaryPage({ onBack }) {
       {!loading && error && (
         <div className="summary-error">
           <p>{error}</p>
-          <button onClick={loadSummary}>Retry</button>
+          <button onClick={reload}>Retry</button>
         </div>
       )}
 
@@ -55,7 +61,7 @@ function HealthSummaryPage({ onBack }) {
 
       {!loading && !error && summary && (
         <div className="summary-content">
-          <button className="refresh-button" onClick={loadSummary}>Refresh</button>
+          <button className="refresh-button" onClick={reload}>Refresh</button>
 
           <section className="summary-block">
             <h2>Important Health Concerns</h2>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import "./nav.css";
 
@@ -6,9 +6,11 @@ const MAIN = [["/app", "Home"], ["/app/chat", "AI Assistant"], ["/app/records", 
 const MENU = [["profile", "My profile"], ["symptoms", "Symptom Tracker"], ["appointments", "Appointments"], ["medical-records", "My Medical Records"], ["reminders", "Reminders"], ["summary", "Health Summary"], ["history", "Conversation History"]];
 
 export default function AppNav({ name, onLogout, onMore }) {
-  const [open, setOpen] = useState(false);
+  // The menu is open only for the route it was opened on, so it closes by itself on navigation.
+  const [openKey, setOpenKey] = useState(null);
   const { key } = useLocation();
-  useEffect(() => setOpen(false), [key]);
+  const open = openKey === key;
+  const setOpen = (value) => setOpenKey(value ? key : null);
   return (
     <header className="nav">
       <Link to="/app" className="nav-brand">Healthcare AI</Link>

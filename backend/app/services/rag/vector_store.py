@@ -1,6 +1,10 @@
 import os
 import chromadb
 
+from app.core.logging_config import get_logger
+
+logger = get_logger("rag.vector_store")
+
 
 # ---------------------------------------------------------
 # ChromaDB storage location
@@ -240,6 +244,4 @@ def clear_collection():
         name="medical_knowledge"
     )
 
-    print(
-        "ChromaDB medical knowledge collection cleared."
-    )
+    logger.info("ChromaDB medical knowledge collection cleared.")

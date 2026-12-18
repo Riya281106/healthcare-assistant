@@ -28,9 +28,6 @@ function RemindersPage({ onBack }) {
   const [formError, setFormError] = useState("");
 
   const loadReminders = async () => {
-    setLoading(true);
-    setError("");
-
     try {
       const data = await getReminders();
       setReminders(data.reminders || []);
@@ -41,8 +38,17 @@ function RemindersPage({ onBack }) {
     }
   };
 
-  useEffect(() => {
+  // Used by the Retry/Refresh buttons; the first load starts with loading=true already.
+  const reload = () => {
+    setLoading(true);
+    setError("");
     loadReminders();
+  };
+
+  // Deferred one tick so the effect itself does not set state synchronously.
+  useEffect(() => {
+    const timer = setTimeout(loadReminders, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleCreate = async (e) => {
@@ -111,7 +117,7 @@ function RemindersPage({ onBack }) {
       {!loading && error && (
         <div className="summary-error">
           <p>{error}</p>
-          <button onClick={loadReminders}>Retry</button>
+          <button onClick={reload}>Retry</button>
         </div>
       )}
 

@@ -1,6 +1,9 @@
+from app.core.logging_config import get_logger
 from app.services.llm.service import get_ai_response
 from app.services.rag.retriever import retrieve_medical_context
 
+
+logger = get_logger("agents.report")
 
 def run_report_agent(
     message: str,
@@ -11,14 +14,14 @@ def run_report_agent(
     history = history or []
     memories = memories or []
 
-    print("RAG_REQUIRED: TRUE (report/terminology agent)")
+    logger.debug("RAG required (report/terminology agent)")
 
     medical_context, sources = retrieve_medical_context(
         message,
         top_k=3
     )
 
-    print(f"RETRIEVAL: {len(sources)} source(s) retrieved")
+    logger.debug("Retrieval: %d source(s) retrieved", len(sources))
 
     context_block = (
         f"MEDICAL KNOWLEDGE (background only -- use this to ground your "

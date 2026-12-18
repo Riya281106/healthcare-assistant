@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { API_BASE } from "./api.js";
+import { apiRequest } from "./api.js";
 import "./nav.css";
 
 export default function AdminPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    fetch(`${API_BASE}/admin/overview`, { headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` } })
-      .then(async (r) => {
-        if (r.ok) return setData(await r.json());
-        setError(r.status === 403 ? "This account is not an admin." : "Sign in again, then reopen this page.");
-      })
-      .catch(() => setError("The server is not reachable. Start the backend and reload."));
+    apiRequest("/admin/overview")
+      .then(setData)
+      .catch((err) => {
+        if (err.status === 403) setError("This account is not an admin.");
+        else if (err.status === 401) setError("Sign in again, then reopen this page.");
+        else if (err.status) setError(err.message || "Could not load the admin overview.");
+        else setError("The server is not reachable. Start the backend and reload.");
+      });
   }, []);
   const table = (title, heads, rows) => (
     <>

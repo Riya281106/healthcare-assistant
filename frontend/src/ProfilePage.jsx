@@ -33,9 +33,6 @@ function ProfilePage({ onBack }) {
   const [saveMessage, setSaveMessage] = useState("");
 
   const loadProfile = async () => {
-    setLoading(true);
-    setError("");
-
     try {
       const data = await fetchProfile();
       setProfile(data);
@@ -47,8 +44,17 @@ function ProfilePage({ onBack }) {
     }
   };
 
-  useEffect(() => {
+  // Used by the Retry/Refresh buttons; the first load starts with loading=true already.
+  const reload = () => {
+    setLoading(true);
+    setError("");
     loadProfile();
+  };
+
+  // Deferred one tick so the effect itself does not set state synchronously.
+  useEffect(() => {
+    const timer = setTimeout(loadProfile, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleChange = (key, value) => {
@@ -85,7 +91,7 @@ function ProfilePage({ onBack }) {
       {!loading && error && (
         <div className="summary-error">
           <p>{error}</p>
-          <button onClick={loadProfile}>Retry</button>
+          <button onClick={reload}>Retry</button>
         </div>
       )}
 
