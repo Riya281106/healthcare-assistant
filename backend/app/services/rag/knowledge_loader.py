@@ -3,12 +3,15 @@ import re
 import json
 import hashlib
 
+from app.core.logging_config import get_logger
 from app.services.rag.vector_store import (
     add_documents_batch,
     delete_by_source,
     get_document_count,
     clear_collection
 )
+
+logger = get_logger("rag.knowledge_loader")
 
 # ---------------------------------------------------------
 # Locate knowledge base
@@ -292,18 +295,17 @@ def load_knowledge_base(force: bool = False):
 
         add_documents_batch(document_ids, texts, metadatas)
 
-        print(f"Indexed {filename}: {chunk_index} chunks")
+        logger.info("Indexed %s: %d chunks", filename, chunk_index)
 
         chunks_loaded += chunk_index
         files_processed += 1
 
     _save_manifest(new_manifest)
 
-    print(
-        f"\nKnowledge base ingestion complete. "
-        f"Files processed: {files_processed}, "
-        f"files unchanged/skipped: {files_skipped}, "
-        f"chunks written: {chunks_loaded}"
+    logger.info(
+        "Knowledge base ingestion complete. Files processed: %d, "
+        "files unchanged/skipped: %d, chunks written: %d",
+        files_processed, files_skipped, chunks_loaded,
     )
 
     return {
@@ -319,6 +321,9 @@ def load_knowledge_base(force: bool = False):
 # ---------------------------------------------------------
 
 if __name__ == "__main__":
+
+    import logging
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     clear_collection()
 

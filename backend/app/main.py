@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.deps import get_current_user
+from app.api.routes.admin import router as admin_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.conversation import router as conversation_router
 from app.api.routes.profile import router as profile_router
@@ -163,6 +164,7 @@ app.include_router(rag_router)
 app.include_router(records_router)
 app.include_router(media_router)
 app.include_router(hospitals_router)
+app.include_router(admin_router)
 
 
 # ==================================================

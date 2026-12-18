@@ -7,9 +7,6 @@ function ConversationHistoryPage({ onBack }) {
   const [error, setError] = useState("");
 
   const loadHistory = async () => {
-    setLoading(true);
-    setError("");
-
     try {
       const data = await getConversationHistory(200);
       setHistory(data.history || []);
@@ -20,8 +17,17 @@ function ConversationHistoryPage({ onBack }) {
     }
   };
 
-  useEffect(() => {
+  // Used by the Retry/Refresh buttons; the first load starts with loading=true already.
+  const reload = () => {
+    setLoading(true);
+    setError("");
     loadHistory();
+  };
+
+  // Deferred one tick so the effect itself does not set state synchronously.
+  useEffect(() => {
+    const timer = setTimeout(loadHistory, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
@@ -36,7 +42,7 @@ function ConversationHistoryPage({ onBack }) {
       {!loading && error && (
         <div className="summary-error">
           <p>{error}</p>
-          <button onClick={loadHistory}>Retry</button>
+          <button onClick={reload}>Retry</button>
         </div>
       )}
 
