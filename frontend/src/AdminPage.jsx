@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "./api.js";
-import "./nav.css";
+import "./theme.css";
 
 export default function AdminPage() {
   const [data, setData] = useState(null);

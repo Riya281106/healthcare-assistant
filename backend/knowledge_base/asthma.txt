@@ -1,0 +1,18 @@
+TITLE: Asthma
+CATEGORY: Chronic Conditions
+DOC_TYPE: patient_education
+LAST_UPDATED: 2026-04-28
+SOURCE_NAME: World Health Organization
+SOURCE_URL: https://www.who.int/news-room/fact-sheets/detail/asthma
+===
+## Overview
+Asthma is a long-term condition in which the airways become inflamed and narrow. It cannot be cured but it can be controlled well with inhaled medicine.
+
+## Common Symptoms
+Asthma causes cough (often at night), wheeze, breathlessness and a tight chest. Symptoms can be worse at night or with exercise.
+
+## Triggers
+Common asthma triggers are colds, weather changes, dust, smoke, fumes, pollen, animal fur or feathers, and strong soaps or perfumes.
+
+## Treatment and Self-Care
+Doctors use reliever inhalers that open the airways and preventer inhalers that calm inflammation; a spacer can help. Learn your triggers and follow the asthma action plan from your doctor. Severe breathing difficulty, or a reliever not helping, is an emergency.

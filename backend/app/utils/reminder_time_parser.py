@@ -56,17 +56,18 @@ def compute_due_at(reminder_time):
     return candidate.strftime("%Y-%m-%d %H:%M:%S")
 
 
-def reschedule_next_due(current_due_at_str):
+def reschedule_next_due(current_due_at_str, frequency="daily"):
     """
-    Given a due_at that just fired for a 'daily' reminder,
-    returns the same clock time on the next day.
+    Given a due_at that just fired for a repeating reminder, returns the same
+    clock time on the next day (or week) that is still in the future, so a
+    reminder missed for several days fires once, not once per missed day.
     """
 
-    current_due_at = datetime.strptime(
-        current_due_at_str,
-        "%Y-%m-%d %H:%M:%S"
-    )
+    next_due_at = datetime.strptime(current_due_at_str, "%Y-%m-%d %H:%M:%S")
+    step = timedelta(days=7 if frequency == "weekly" else 1)
 
-    next_due_at = current_due_at + timedelta(days=1)
+    next_due_at += step
+    while next_due_at <= datetime.now():
+        next_due_at += step
 
     return next_due_at.strftime("%Y-%m-%d %H:%M:%S")

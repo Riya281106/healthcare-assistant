@@ -34,3 +34,18 @@ def generate(messages: List[Dict[str, str]], system_instruction: str) -> str:
     )
 
     return response.choices[0].message.content
+
+def generate_with_tools(messages: list, tools: list, tool_choice: str = "auto"):
+    """One model turn that may ask to call tools. Returns the raw message object."""
+
+    response = _client.chat.completions.create(
+        model=llm_settings.MODEL,
+        messages=messages,
+        tools=tools,
+        tool_choice=tool_choice,
+        temperature=llm_settings.TEMPERATURE,
+        # Reasoning models spend part of this budget before answering.
+        max_tokens=max(llm_settings.MAX_OUTPUT_TOKENS, 1500),
+    )
+
+    return response.choices[0].message

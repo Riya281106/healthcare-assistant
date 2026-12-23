@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { MODULES, STATUS_LABEL } from "./public/modules.js";
-import "./nav.css";
+import "./theme.css";
 
 // One module per row; each pops in as it is scrolled into view.
 export default function ModuleGrid() {

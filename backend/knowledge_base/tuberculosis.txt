@@ -1,0 +1,18 @@
+TITLE: Tuberculosis (TB)
+CATEGORY: Infectious Diseases
+DOC_TYPE: patient_education
+LAST_UPDATED: 2026-11-12
+SOURCE_NAME: World Health Organization
+SOURCE_URL: https://www.who.int/news-room/fact-sheets/detail/tuberculosis
+===
+## Overview
+Tuberculosis (TB) is a bacterial infection, usually of the lungs, spread through the air when someone with TB coughs, sneezes or spits. It can be prevented and cured. Many infected people have no symptoms and cannot pass it on.
+
+## Common Symptoms
+See a doctor for a cough that goes on and on (sometimes with blood), chest pain, fever, night sweats, weight loss or unusual tiredness. These can be signs of TB.
+
+## Who Is at Risk
+TB risk is higher with diabetes, a weakened immune system including HIV, poor nutrition, tobacco use or heavy drinking. Babies and children are more likely to become ill once infected.
+
+## Testing and Treatment
+A rapid molecular test is the recommended first test for TB. Treatment is daily medicine for several months, often 4 to 6. Never stop early without medical advice, because the bacteria can become resistant to the medicines.

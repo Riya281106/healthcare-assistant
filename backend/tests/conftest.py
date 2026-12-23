@@ -16,6 +16,8 @@ os.environ.setdefault("GROQ_API_KEY", "test-key")
 os.environ["ADMIN_EMAILS"] = "admin@example.com"
 # The sandbox demo hospital is off in tests unless a test turns it on.
 os.environ["DEMO_PARTNER_ENABLED"] = "0"
+# The agent loop calls the model; tests that need it switch it on with a fake model.
+os.environ["AGENT_MODE"] = "0"
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BACKEND_DIR not in sys.path:
