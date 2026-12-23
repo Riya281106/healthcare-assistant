@@ -103,7 +103,9 @@ def parse_document(filename: str, raw_text: str):
         "title": filename,
         "category": "General",
         "doc_type": "patient_education",
-        "last_updated": None
+        "last_updated": None,
+        "source_name": "",
+        "source_url": ""
     }
 
     body = raw_text
@@ -131,6 +133,10 @@ def parse_document(filename: str, raw_text: str):
                 metadata["doc_type"] = value
             elif key == "LAST_UPDATED":
                 metadata["last_updated"] = value
+            elif key == "SOURCE_NAME":
+                metadata["source_name"] = value
+            elif key == "SOURCE_URL" and value.startswith(("https://", "http://")):
+                metadata["source_url"] = value
 
     # Split remaining body into sections on "## Heading" lines.
     sections = []
@@ -217,6 +223,81 @@ def split_into_chunks(text: str):
 
 
 # ---------------------------------------------------------
+# Every document in the knowledge base: .txt, .md and .pdf,
+# including anything you drop into knowledge_base/custom/.
+# ---------------------------------------------------------
+
+SUPPORTED = (".txt", ".md", ".pdf")
+
+
+def list_documents() -> list:
+    """Returns sorted [(name relative to knowledge_base, full path)]."""
+
+    found = []
+
+    for folder, _, files in os.walk(KNOWLEDGE_BASE_DIR):
+        for name in files:
+            if name.lower().endswith(SUPPORTED) and not name.lower().startswith("readme"):
+                path = os.path.join(folder, name)
+                relative = os.path.relpath(path, KNOWLEDGE_BASE_DIR).replace(os.sep, "/")
+                found.append((relative, path))
+
+    return sorted(found)
+
+
+def read_document(path: str) -> str:
+
+    if path.lower().endswith(".pdf"):
+        from pypdf import PdfReader
+        return "\n\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
+
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        return f.read()
+
+
+_chunk_cache = {"key": None, "chunks": []}
+
+
+def all_chunks() -> list:
+    """The whole knowledge base as chunks, for keyword search. Cached until a file changes."""
+
+    documents = list_documents()
+    key = tuple((name, os.path.getmtime(path)) for name, path in documents)
+
+    if _chunk_cache["key"] == key:
+        return _chunk_cache["chunks"]
+
+    chunks = []
+
+    for name, path in documents:
+        try:
+            metadata, sections = parse_document(name, read_document(path))
+        except Exception as error:
+            logger.warning("could not read %s: %s", name, type(error).__name__)
+            continue
+
+        number = 0
+        for heading, body in sections:
+            for text in split_into_chunks(body):
+                if not text.strip():
+                    continue
+                chunks.append({
+                    "chunk_id": f"{name}::chunk::{number}",
+                    "text": text,
+                    "source": name,
+                    "title": metadata["title"],
+                    "category": metadata["category"],
+                    "section": heading,
+                    "source_name": metadata["source_name"],
+                    "url": metadata["source_url"],
+                })
+                number += 1
+
+    _chunk_cache.update(key=key, chunks=chunks)
+    return chunks
+
+
+# ---------------------------------------------------------
 # Load (or re-load) the knowledge base into ChromaDB.
 #
 # force=True re-embeds every file regardless of whether its
@@ -239,17 +320,13 @@ def load_knowledge_base(force: bool = False):
     files_skipped = 0
     chunks_loaded = 0
 
-    filenames = sorted(
-        f for f in os.listdir(KNOWLEDGE_BASE_DIR)
-        if f.lower().endswith(".txt")
-    )
+    for filename, file_path in list_documents():
 
-    for filename in filenames:
-
-        file_path = os.path.join(KNOWLEDGE_BASE_DIR, filename)
-
-        with open(file_path, "r", encoding="utf-8") as f:
-            raw_text = f.read()
+        try:
+            raw_text = read_document(file_path)
+        except Exception as error:
+            logger.warning("could not read %s: %s", filename, type(error).__name__)
+            continue
 
         if not raw_text.strip():
             continue
@@ -288,6 +365,8 @@ def load_knowledge_base(force: bool = False):
                     "doc_type": metadata["doc_type"],
                     "last_updated": metadata["last_updated"] or "",
                     "section": section_heading,
+                    "source_name": metadata["source_name"],
+                    "url": metadata["source_url"],
                     "chunk_index": chunk_index
                 })
 
@@ -299,6 +378,10 @@ def load_knowledge_base(force: bool = False):
 
         chunks_loaded += chunk_index
         files_processed += 1
+
+    # Files that were removed from the folder must leave the index too.
+    for removed in set(manifest) - set(new_manifest):
+        delete_by_source(removed)
 
     _save_manifest(new_manifest)
 

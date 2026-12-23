@@ -1,8 +1,13 @@
 import os
 
+from app.core.logging_config import get_logger
+from app.services.rag import bm25
+from app.services.rag.knowledge_loader import all_chunks
 from app.services.rag.vector_store import search_documents
 from app.utils.language import detect_language
 
+
+logger = get_logger("rag.retriever")
 
 # A distance above this is treated as "not actually relevant" and
 # filtered out rather than forced into the prompt. Chroma's default
@@ -72,7 +77,46 @@ def retrieve(query: str, top_k: int = 3):
     if not query:
         return []
 
-    raw_results = search_documents(to_english_for_search(query), top_k=top_k)
+    english = to_english_for_search(query)
+
+    # Hybrid search: meaning (vectors) plus exact words (BM25), merged by rank.
+    ranked = [_vector_hits(english, top_k * 2), _keyword_hits(english, top_k * 2)]
+
+    scores, chunks = {}, {}
+    for hits in ranked:
+        for rank, chunk in enumerate(hits):
+            key = chunk["chunk_id"]
+            scores[key] = scores.get(key, 0.0) + 1.0 / (60 + rank)
+            chunks.setdefault(key, chunk)
+
+    best = sorted(scores, key=lambda key: -scores[key])[:top_k]
+    return [chunks[key] for key in best]
+
+
+def _keyword_hits(query: str, limit: int) -> list:
+
+    try:
+        corpus = all_chunks()
+        texts = [f"{c['title']} {c['section']} {c['text']}" for c in corpus]
+        hits = bm25.search(query, texts, top_k=limit, min_match=0.5)
+    except Exception as error:
+        logger.warning("keyword search failed: %s", type(error).__name__)
+        return []
+
+    return [
+        {**corpus[index], "distance": None, "relevance_score": round(min(1.0, score / 10), 3)}
+        for index, score in hits
+    ]
+
+
+def _vector_hits(query: str, limit: int) -> list:
+
+    try:
+        raw_results = search_documents(query, top_k=limit)
+    except Exception as error:
+        # For example the embedding model could not be downloaded: keyword search still works.
+        logger.warning("vector search failed: %s", type(error).__name__)
+        return []
 
     retrieved = []
 
@@ -99,6 +143,8 @@ def retrieve(query: str, top_k: int = 3):
             "title": metadata.get("title", metadata.get("source", "Knowledge base")),
             "category": metadata.get("category", "General"),
             "section": metadata.get("section", "General"),
+            "source_name": metadata.get("source_name", ""),
+            "url": metadata.get("url", ""),
             "chunk_id": result.get("chunk_id"),
             "distance": distance,
             "relevance_score": relevance_score
@@ -140,6 +186,8 @@ def build_context_and_sources(chunks: list):
                 "title": chunk["title"],
                 "category": chunk["category"],
                 "section": chunk["section"],
+                "source_name": chunk.get("source_name", ""),
+                "url": chunk.get("url", ""),
                 "relevance_score": chunk["relevance_score"]
             })
 

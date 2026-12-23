@@ -5,6 +5,8 @@ from app.services.agents.urgent_agent import run_urgent_agent
 from app.services.agents.self_care_agent import run_self_care_agent
 from app.core.database import get_user_memories
 from app.core.logging_config import get_logger
+from app.services.agent import loop as agent_loop
+from app.services.agent import pending
 from app.utils.language import resolve_language, set_language_pinned, set_reply_language
 from app.utils.text_format import plain_text
 
@@ -86,6 +88,30 @@ def orchestrate(
         )
 
     # ==========================================
+    # A YES / NO ANSWER TO SOMETHING THE AGENT PROPOSED
+    # Plain rules read the answer; no model decides a write.
+    # ==========================================
+
+    if user_id:
+
+        try:
+
+            confirmation = pending.handle(user_id, message)
+
+            if confirmation is not None:
+
+                return build_standard_response(
+                    result=confirmation,
+                    intent="REMINDER",
+                    next_action="REMINDER_AGENT",
+                    language=lang
+                )
+
+        except Exception:
+
+            logger.exception("could not handle a pending action")
+
+    # ==========================================
     # CARE NAVIGATION: hospital / clinic discovery + appointment help.
     # A controlled workflow (no LLM decides the steps). Runs after the
     # emergency check and before general routing. Any failure here is
@@ -143,6 +169,26 @@ def orchestrate(
     risk_tier = classify_risk(message)
 
     logger.info("risk_tier=%s", risk_tier)
+
+    # ==========================================
+    # AGENT LOOP: the model chooses the tools.
+    # If the model is unavailable, the rule-based routes below answer instead.
+    # ==========================================
+
+    if user_id and agent_loop.enabled():
+
+        tier = {"URGENT": "urgent", "SELF_CARE": "self_care"}.get(risk_tier, "normal")
+        result = agent_loop.run_agent(message, clean_history, user_id, lang, tier)
+
+        if result is not None:
+
+            return build_standard_response(
+                result=result,
+                intent="URGENT" if risk_tier == "URGENT" else "AGENT",
+                next_action="HEALTH_AGENT",
+                language=lang
+            )
+
 
 
     if risk_tier == "URGENT":

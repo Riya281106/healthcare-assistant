@@ -1,0 +1,18 @@
+TITLE: Anaemia
+CATEGORY: Nutrition and Blood
+DOC_TYPE: patient_education
+LAST_UPDATED: 2025-02-10
+SOURCE_NAME: World Health Organization
+SOURCE_URL: https://www.who.int/news-room/fact-sheets/detail/anaemia
+===
+## Overview
+Anaemia means the blood has too few red cells or too little haemoglobin, so the body gets less oxygen. It is found with a blood test, and the normal haemoglobin level depends on age, sex and pregnancy.
+
+## Common Symptoms
+Anaemia can cause tiredness, dizziness, cold hands and feet, headache and breathlessness on effort. Severe anaemia can cause pale skin, fast breathing, fast heartbeat and easy bruising.
+
+## Causes and Who Is at Risk
+Low iron is the main cause of anaemia. Others include low folate or vitamin B12, infections such as malaria and hookworm, long-term illness, heavy periods and inherited conditions such as thalassaemia. Young children, adolescent girls, menstruating women and pregnant women are at higher risk.
+
+## Prevention and Treatment
+Eat varied iron-rich foods, with vitamin C to help the body absorb iron. Treatment of anaemia depends on the cause, so a health provider should decide on any iron or vitamin supplement.

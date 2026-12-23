@@ -1,0 +1,21 @@
+TITLE: Diarrhoea
+CATEGORY: Symptom Guidance
+DOC_TYPE: patient_education
+LAST_UPDATED: 2024-03-07
+SOURCE_NAME: World Health Organization
+SOURCE_URL: https://www.who.int/news-room/fact-sheets/detail/diarrhoeal-disease
+===
+## Overview
+Diarrhoea is three or more loose or watery stools in a day, or more than is usual for the person. It is mostly caused by germs spread through unsafe water, food or poor hygiene.
+
+## Treatment
+The key treatment for diarrhoea is replacing lost fluid with oral rehydration solution (ORS). Keep eating nourishing food and keep breastfeeding babies. Zinc is recommended for children with diarrhoea; ask a health worker about it.
+
+## Signs of Dehydration
+Watch for restlessness, sunken eyes and unusual thirst. Unconsciousness, great drowsiness, being unable to drink, or pinched skin that goes back very slowly mean severe dehydration and need emergency care.
+
+## When to See a Doctor
+See a health professional for diarrhoea with blood, diarrhoea lasting 14 days or more, or any sign of dehydration.
+
+## Prevention
+Drink safe water, wash hands with soap, keep food clean, breastfeed exclusively for the first six months and get children the rotavirus vaccine.

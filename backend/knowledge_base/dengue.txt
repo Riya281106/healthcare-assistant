@@ -1,0 +1,21 @@
+TITLE: Dengue
+CATEGORY: Infectious Diseases
+DOC_TYPE: patient_education
+LAST_UPDATED: 2025-08-21
+SOURCE_NAME: World Health Organization
+SOURCE_URL: https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue
+===
+## Overview
+Dengue is a viral illness passed on by the bite of infected Aedes mosquitoes. Many people have mild or no symptoms and get better within one to two weeks.
+
+## Common Symptoms
+When symptoms occur, dengue fever typically begins 4 to 10 days after the bite and lasts 2 to 7 days. Look for high fever, bad headache, pain behind the eyes, muscle and joint pain, nausea, vomiting, swollen glands and rash.
+
+## Warning Signs Needing Urgent Care
+Get medical care immediately for severe belly pain, vomiting that does not stop, fast breathing, bleeding gums or nose, blood in vomit or stool, great thirst, pale or cold skin, restlessness or weakness. These dengue danger signs often appear just as the fever goes down.
+
+## Home Care and Medicines to Avoid
+Rest and drink plenty of fluids. Paracetamol is the usual choice for dengue pain and fever. Avoid ibuprofen, aspirin and other anti-inflammatory painkillers because they can raise the risk of bleeding.
+
+## Prevention
+Cover skin, use repellent, nets and window screens, and each week empty, clean or cover anything holding standing water where mosquitoes breed.

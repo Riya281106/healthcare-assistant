@@ -592,6 +592,7 @@ def test_retrieval_cutoff_drops_weak_matches(monkeypatch):
     import app.services.rag.retriever as retriever
     monkeypatch.setattr(retriever, "search_documents", lambda q, top_k=3: _chunks(0.55, 0.92, 1.16, 1.5))
     monkeypatch.setattr(retriever, "RELEVANCE_DISTANCE_CUTOFF", 1.0)
+    monkeypatch.setattr(retriever, "_keyword_hits", lambda *a: [])   # this test is about the vector cutoff
     kept = retriever.retrieve("What is hypertension?")
     assert [round(c["distance"], 2) for c in kept] == [0.55, 0.92]   # 1.16 and 1.5 are dropped
 

@@ -1194,9 +1194,9 @@ def get_due_reminders(user_id: str):
 
     for reminder in due_reminders:
 
-        if reminder["frequency"] == "daily":
+        if reminder["frequency"] in ("daily", "weekly"):
 
-            next_due_at = reschedule_next_due(reminder["due_at"])
+            next_due_at = reschedule_next_due(reminder["due_at"], reminder["frequency"])
 
             cursor.execute(
                 "UPDATE reminders SET due_at = ?, last_notified_at = ? WHERE id = ?",
@@ -1261,7 +1261,11 @@ def find_matching_reminder(
 
     connection.close()
 
-    wanted = (reminder_text or "").lower()
+    wanted = (reminder_text or "").strip().lower()
+
+    # An empty description must not match (and cancel) whatever is newest.
+    if not wanted:
+        return _dec_fields(rows[0], ("reminder_text",)) if len(rows) == 1 else None
 
     for row in rows:
 
