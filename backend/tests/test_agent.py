@@ -132,3 +132,21 @@ def test_missed_daily_reminder_moves_to_the_future():
     from datetime import datetime
     assert reschedule_next_due("2020-01-01 08:00:00", "daily") > datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     assert reschedule_next_due("2020-01-01 08:00:00", "weekly") > datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def test_model_down_shows_the_source_passage(client, alice, monkeypatch):
+    def broken(*a, **k):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(loop, "generate_with_tools", broken)
+    result = loop.run_agent("what are the warning signs of dengue", [], str(alice["id"]), "en")
+    assert result["sources"][0]["url"].startswith("https://www.who.int/")
+    assert "word for word" in result["response"]
+
+
+@pytest.mark.parametrize("question, title", [
+    ("loose motions since morning", "Diarrhoea"),
+    ("my haemoglobin is low", "Anaemia"),
+])
+def test_everyday_wording_finds_the_topic(question, title):
+    assert retriever.retrieve(question)[0]["title"] == title

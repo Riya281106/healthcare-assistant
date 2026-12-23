@@ -1,9 +1,8 @@
 import { useRef, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import "./App.css";
-import "./light.css";
+import { HeartPulse } from "lucide-react";
+import "./theme.css";
 import AppNav from "./AppNav.jsx";
-import ModuleGrid from "./ModuleGrid.jsx";
 import Auth from "./Auth.jsx";
 import HealthRecordsPage from "./HealthRecordsPage.jsx";
 import SymptomTimelinePage from "./SymptomTimelinePage.jsx";
@@ -36,6 +35,13 @@ import {
   TracePanel,
 } from "./ChatExtras.jsx";
 
+const SUGGESTIONS = [
+  "What are the warning signs of dengue?",
+  "Remind me to drink water every day at 11am",
+  "What does my latest report say?",
+  "Find a hospital near 400053",
+];
+
 const TIER_LABELS = {
   emergency: "Emergency",
   urgent: "Needs a Doctor Soon",
@@ -52,6 +58,9 @@ function App() {
     JSON.parse(localStorage.getItem("currentUser") || "null")
   );
 
+  const [messages, setMessages] = useState([]);
+  const bottom = useRef(null);
+
   const handleLoginSuccess = (data) => {
     saveSession(data);
     setAuthToken(data.access_token);
@@ -61,6 +70,7 @@ function App() {
   // Manual logout: also ends the session on the server so the tokens stop working.
   const handleLogout = () => {
     logoutEverywhereLocally();
+    setMessages([]);
     setAuthToken(null);
     setCurrentUser(null);
   };
@@ -69,6 +79,7 @@ function App() {
   // on the server, so just forget it locally and show the login screen.
   const handleSessionExpired = () => {
     clearSession();
+    setMessages([]);
     setAuthToken(null);
     setCurrentUser(null);
   };
@@ -79,24 +90,11 @@ function App() {
   }, []);
 
   const [message, setMessage] = useState("");
-  const [panelOpen, setPanelOpen] = useState(false);
   // The current screen now lives in the address bar: /app -> dashboard, /app/records -> records, ...
   const { view } = useParams();
   const navigate = useNavigate();
   const currentView = view || "dashboard";
   const setCurrentView = (next) => navigate(next === "dashboard" ? "/app" : `/app/${next}`);
-  const [currentTier, setCurrentTier] = useState("general");
-
-  const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      content:
-        "Hello! I am your Agentic Healthcare Assistant. How can I help you today?",
-      tier: "general",
-      sources: [],
-    },
-  ]);
-
   const [loading, setLoading] = useState(false);
 
   // Reply language chosen in the selector ("auto" = detect from the message).
@@ -107,6 +105,10 @@ function App() {
   // When the user picks "Auto" by hand, tell the server once to forget a saved
   // language choice (otherwise "reply in Marathi" would stay on invisibly).
   const resetLanguageNext = useRef(false);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [messages, loading]);
 
   const changeLanguage = (code) => {
     setLanguage(code);
@@ -182,7 +184,6 @@ function App() {
       }
 
       const tier = data.urgency_tier || "general";
-      setCurrentTier(tier);
 
       setMessages((prev) => [
         ...prev,
@@ -239,7 +240,7 @@ function App() {
     return <Auth onLoginSuccess={handleLoginSuccess} />;
   }
 
-  const page = (el) => (<><AppNav name={currentUser.name} onLogout={handleLogout} />{el}</>);
+  const page = (el) => (<><AppNav onLogout={handleLogout} />{el}</>);
 
   if (currentView === "records") {
     return page(<HealthRecordsPage
@@ -254,7 +255,17 @@ function App() {
   }
 
   if (currentView === "profile") {
-    return page(<ProfilePage onBack={() => setCurrentView("dashboard")} />);
+    return page(<>
+      <ProfilePage onBack={() => setCurrentView("dashboard")} />
+      <section className="privacy-card">
+        <h2>Your privacy</h2>
+        <div className="record-actions">
+          <button onClick={() => { setCurrentView("chat"); sendMessageDirect("what do you remember about me"); }}>What you remember about me</button>
+          <button onClick={() => { setCurrentView("chat"); clearSavedNavigation(); }}>Delete saved location and searches</button>
+          <button className="record-delete" onClick={eraseEverything}>Erase all my data</button>
+        </div>
+      </section>
+    </>);
   }
 
   if (currentView === "reminders") {
@@ -286,109 +297,39 @@ function App() {
   }
 
   if (currentView === "dashboard") {
-    return (
-      <div className="situation-space tier-bg-general">
-        <AppNav name={currentUser.name} onLogout={handleLogout} onMore={() => setPanelOpen(true)} />
-
-        <Dashboard currentUser={currentUser} onNavigate={setCurrentView} />
-        <ModuleGrid signedIn />
-
-        {panelOpen && (
-          <div className="panel-overlay" onClick={() => setPanelOpen(false)}>
-            <div className="side-panel" onClick={(e) => e.stopPropagation()}>
-              <div className="side-panel-header">
-                <h3>{currentUser.name}</h3>
-                <button onClick={() => setPanelOpen(false)}>✕</button>
-              </div>
-              <p className="side-panel-email">{currentUser.email}</p>
-              <div className="side-panel-actions">
-                <button onClick={() => { setPanelOpen(false); setCurrentView("hospitals"); }}>
-                  Find Hospitals
-                </button>
-                <button onClick={() => { setPanelOpen(false); setCurrentView("appointments"); }}>
-                  Appointments
-                </button>
-                <button
-                  onClick={() => {
-                    setPanelOpen(false);
-                    setCurrentView("medical-records");
-                  }}
-                >
-                  My Medical Records
-                </button>
-                <button
-                  onClick={() => {
-                    setPanelOpen(false);
-                    setCurrentView("records");
-                  }}
-                >
-                  Health Records
-                </button>
-                <button
-                  onClick={() => {
-                    setPanelOpen(false);
-                    setCurrentView("symptoms");
-                  }}
-                >
-                  Symptom Tracker
-                </button>
-                <button
-                  onClick={() => {
-                    setPanelOpen(false);
-                    setCurrentView("knowledge");
-                  }}
-                >
-                  Knowledge / Sources
-                </button>
-                <button
-                onClick={() => {
-                  setPanelOpen(false);
-                  sendMessageDirect("my appointments");
-                }}
-              >
-                My Appointment Requests
-              </button>
-
-              <button
-                onClick={() => {
-                  setPanelOpen(false);
-                  eraseEverything();
-                }}
-              >
-                Erase all my data
-              </button>
-
-              <button className="logout-button" onClick={handleLogout}>
-                  Log Out
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    );
+    return page(<Dashboard
+      currentUser={currentUser}
+      onNavigate={setCurrentView}
+      onAsk={(text) => { setCurrentView("chat"); sendMessageDirect(text); }}
+    />);
   }
 
-  return (
-    <div className={`situation-space tier-bg-${currentTier}`}>
-      {/* ================= TOP BAR ================= */}
-
-      <AppNav name={currentUser.name} onLogout={handleLogout} onMore={() => setPanelOpen(true)} />
+  return page(
+    <div className="chat">
       <header className="top-bar">
-        <span />
-
-        <LanguageSelect
-          value={language}
-          onChange={changeLanguage}
-          disabled={loading}
-        />
-
-        
+        <div>
+          <h1>AI Assistant</h1>
+          <small>Guidance, not a diagnosis</small>
+        </div>
+        <LanguageSelect value={language} onChange={changeLanguage} disabled={loading} />
       </header>
 
       {/* ================= CONVERSATION ================= */}
 
       <main className="conversation-area">
+        {messages.length === 0 && (
+          <div className="chat-welcome">
+            <HeartPulse size={40} />
+            <h2>Hello {currentUser.name}, how can I help?</h2>
+            <p>I can search trusted health information, read your uploaded reports, set reminders and find hospitals.</p>
+            <div className="suggestions">
+              {SUGGESTIONS.map((text) => (
+                <button key={text} onClick={() => sendMessageDirect(text)} disabled={loading}>{text}</button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {messages.map((item, index) => (
           <div key={index} className={`moment-row ${item.role}`}>
             {item.role === "assistant" && (
@@ -455,7 +396,10 @@ function App() {
                       {item.sources.map((source, sourceIndex) => (
                         <div key={sourceIndex} className="source-chip">
                           <span className="source-chip-title">
-                            {source.title}
+                            [{sourceIndex + 1}]{" "}
+                            {/^https?:\/\//.test(source.url || "") ? (
+                              <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>
+                            ) : source.title}
                           </span>
                           <span className="source-chip-section">
                             {source.section}
@@ -480,6 +424,7 @@ function App() {
             </div>
           </div>
         )}
+        <div ref={bottom} />
       </main>
 
       {/* ================= INPUT ================= */}
@@ -487,7 +432,8 @@ function App() {
       <div className="input-bar">
         <input
           type="text"
-          placeholder="What's going on?"
+          aria-label="Message"
+          placeholder="Describe a symptom or ask a question"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -512,82 +458,12 @@ function App() {
           onText={(text) => setMessage((old) => `${old} ${text}`.trim())}
           onError={(text) => addChatMessage("assistant", text)}
         />
-        <button onClick={sendMessage} disabled={loading}>
+        <button className="send" onClick={sendMessage} disabled={loading || !message.trim()}>
           {loading ? "..." : "Send"}
         </button>
       </div>
 
-      {/* ================= SLIDE-OUT PANEL ================= */}
-
-      {panelOpen && (
-        <div className="panel-overlay" onClick={() => setPanelOpen(false)}>
-          <div className="side-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="side-panel-header">
-              <h3>{currentUser.name}</h3>
-              <button onClick={() => setPanelOpen(false)}>✕</button>
-            </div>
-
-            <p className="side-panel-email">{currentUser.email}</p>
-
-            <div className="side-panel-actions">
-              <button
-                onClick={() => {
-                  setPanelOpen(false);
-                  setCurrentView("records");
-                }}
-              >
-                Health Records
-              </button>
-              <button
-                onClick={() => {
-                  setPanelOpen(false);
-                  setCurrentView("symptoms");
-                }}
-              >
-                Symptom Tracker
-              </button>
-              <button
-                onClick={() => {
-                  setPanelOpen(false);
-                  setCurrentView("profile");
-                }}
-              >
-                Profile
-              </button>
-              <button
-                onClick={() => {
-                  setPanelOpen(false);
-                  setCurrentView("knowledge");
-                }}
-              >
-                Knowledge / Sources
-              </button>
-
-              <button
-                onClick={() => {
-                  setPanelOpen(false);
-                  sendMessageDirect("what do you remember about me");
-                }}
-              >
-                What You Remember
-              </button>
-
-              <button
-                onClick={() => {
-                  setPanelOpen(false);
-                  clearSavedNavigation();
-                }}
-              >
-                Delete saved location and search data
-              </button>
-
-              <button className="logout-button" onClick={handleLogout}>
-                Log Out
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <p className="chat-note">In an emergency call 112. This assistant can make mistakes.</p>
     </div>
   );
 }

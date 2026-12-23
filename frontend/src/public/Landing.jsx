@@ -8,9 +8,9 @@ import { ArrowRight, ShieldCheck, Lock, Activity, Siren, Route, Brain, BookOpen 
 const FLOW = [
   { icon: Siren, title: "Safety check first", text: "Fixed emergency rules run before anything else.", danger: true },
   { icon: Activity, title: "Urgency decided", text: "Emergency, see a doctor soon, self-care or information." },
-  { icon: Route, title: "Right agent chosen", text: "Medicine, records, reminders, hospitals and more." },
+  { icon: Route, title: "The agent picks its tools", text: "Search, your records, reminders, hospitals and more." },
   { icon: BookOpen, title: "Grounded in sources", text: "Answers draw on the knowledge base and show where from." },
-  { icon: ShieldCheck, title: "Checked, then sent", text: "A final review before you see the reply." },
+  { icon: ShieldCheck, title: "Checked, then sent", text: "Citations and medicine amounts are checked against the sources." },
 ];
 
 function Hero() {

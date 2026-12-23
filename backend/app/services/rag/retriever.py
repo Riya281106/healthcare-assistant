@@ -1,4 +1,5 @@
 import os
+import re
 
 from app.core.logging_config import get_logger
 from app.services.rag import bm25
@@ -93,12 +94,29 @@ def retrieve(query: str, top_k: int = 3):
     return [chunks[key] for key in best]
 
 
+# Everyday wording that shares no words with the medical text.
+_SYNONYMS = {
+    r"\bloose motions?\b|\bloosies\b|\brunning stomach\b": "diarrhoea",
+    r"\bdiarrhea\b": "diarrhoea",
+    r"\bsugar (disease|problem)\b|\bhigh sugar\b": "diabetes",
+    r"\bbp\b|\bhigh blood pressure\b": "hypertension",
+    r"\bhopeless\w*\b|\bno interest\b": "depression",
+    r"\b(low )?(haemoglobin|hemoglobin)\b|\banemia\b": "anaemia",
+}
+
+
+def _plain_words(query: str) -> str:
+    """If everyday wording names a known condition, search for that condition."""
+    found = [term for pattern, term in _SYNONYMS.items() if re.search(pattern, query, re.I)]
+    return " ".join(found) or query
+
+
 def _keyword_hits(query: str, limit: int) -> list:
 
     try:
         corpus = all_chunks()
         texts = [f"{c['title']} {c['section']} {c['text']}" for c in corpus]
-        hits = bm25.search(query, texts, top_k=limit, min_match=0.5)
+        hits = bm25.search(_plain_words(query), texts, top_k=limit, min_match=0.5)
     except Exception as error:
         logger.warning("keyword search failed: %s", type(error).__name__)
         return []

@@ -10,6 +10,7 @@ from datetime import datetime
 
 from app.core.logging_config import get_logger
 from app.services.agent import grounding, tools
+from app.services.agents.intent_classifier import classify_intent
 from app.services.llm.client import generate_with_tools
 from app.utils.language import language_instruction
 
@@ -46,6 +47,31 @@ def _history_messages(history: list) -> list:
         if role in ("user", "assistant") and content:
             messages.append({"role": role, "content": content[:1500]})
     return messages
+
+
+_NOT_A_HEALTH_QUESTION = {"MEMORY_RECALL", "HEALTH_RECORD", "REMINDER", "HOSPITAL", "OTHER_ACTION"}
+
+
+def _sources_only(context, message: str, lang: str, tier: str):
+    """
+    The model is unreachable. For an English health question, show the trusted
+    passage itself with its source rather than an error. Nothing is generated.
+    """
+    if lang != "en" or classify_intent(message) in _NOT_A_HEALTH_QUESTION:
+        return None
+    if not context.sources or not context.evidence:
+        return None
+    return {
+        "response": (
+            "The AI service is unavailable, so here is the closest passage from the trusted "
+            f"sources, word for word:\n\n{context.evidence[0]} [1]"
+        ),
+        "urgency_tier": tier,
+        "agent": "HEALTH_AGENT",
+        "rag_used": True,
+        "sources": context.sources[:1],
+        "trace": context.trace + ["The AI service did not respond, so no answer was generated"],
+    }
 
 
 def run_agent(message: str, history: list, user_id: str, lang: str, tier: str = "normal"):
@@ -112,7 +138,7 @@ def run_agent(message: str, history: list, user_id: str, lang: str, tier: str = 
     except Exception as error:
         # Only the type: provider errors can echo the prompt, which holds health data.
         logger.warning("agent loop failed: %s", type(error).__name__)
-        return None
+        return _sources_only(context, message, lang, tier)
 
     if not answer:
         return None

@@ -96,19 +96,25 @@ function RemindersPage({ onBack }) {
           onChange={(e) => setReminderText(e.target.value)}
         />
         <input
-          type="text"
-          placeholder="Time (e.g. 9:00 AM) — optional"
+          type="time"
+          aria-label="Time"
           value={reminderTime}
           onChange={(e) => setReminderTime(e.target.value)}
         />
         <select value={frequency} onChange={(e) => setFrequency(e.target.value)}>
           <option value="once">Once</option>
           <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
         </select>
         <button type="submit" disabled={submitting}>
           {submitting ? "Adding..." : "Add Reminder"}
         </button>
       </form>
+
+      <p className="reminder-meta">Reminders pop up while this app is open in your browser.</p>
+      {window.Notification?.permission === "default" && (
+        <button onClick={() => Notification.requestPermission()}>Also show desktop notifications</button>
+      )}
 
       {formError && <p className="summary-error">{formError}</p>}
 

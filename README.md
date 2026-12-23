@@ -22,12 +22,19 @@ Built with FastAPI + SQLite + ChromaDB (backend) and React + Vite (frontend).
 
 ## Why it counts as "agentic"
 
-It is a **controlled agent**: it has a goal (get the person to the right care), keeps state across turns, chooses between tools, plans a multi-step task, and asks for confirmation before it acts.
+After the rule-based emergency check, a language model runs a **tool loop**: it reads the message, chooses tools, reads their results and only then answers (at most 5 steps).
 
-* **Tools:** emergency detector, specialty detector, geocoder + facility search, booking-link finder, appointment tools, reminders, retrieval over the knowledge base.
-* **State:** a per-user step machine (screening, location, results, offer, form, summary) stored in the database.
-* **Safety rule:** an LLM never decides an emergency and never writes data. Writes happen only after the person says YES on the summary.
-* **Transparency:** each reply can show "How I handled this" (the steps taken).
+* **Tools:** search the knowledge base, search your own records, read your health profile, list/propose reminders, list appointments, start the hospital finder.
+* **Writes need a yes:** the model can only propose a change. Plain code reads your answer and performs it.
+* **Checked answers:** citations that point to nothing are removed, and so are medicine amounts not found in any retrieved text.
+* **Fallback:** if the model is unavailable, rule-based routing answers, or the matching source passage is shown. `AGENT_MODE=0` turns the loop off.
+* **Transparency:** "How I handled this" lists the steps taken.
+
+## Retrieval (RAG)
+
+* Hybrid search: ChromaDB vectors plus BM25 keywords, merged by rank.
+* Knowledge base in `backend/knowledge_base/` (add your own files under `custom/`). The dengue, anaemia, TB, diarrhoea, asthma and depression pages are plain-language summaries of WHO fact sheets and link to them. The older topic files have no listed source.
+* Your uploaded records are searched in memory only, so they are never written unencrypted to a search index.
 
 ## Run it
 
