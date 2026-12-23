@@ -150,3 +150,24 @@ def test_model_down_shows_the_source_passage(client, alice, monkeypatch):
 ])
 def test_everyday_wording_finds_the_topic(question, title):
     assert retriever.retrieve(question)[0]["title"] == title
+
+
+def test_symptom_messages_keep_a_recordable_intent(client, alice, model):
+    model.script.append(say("Rest and drink fluids."))
+    result = orchestrator.orchestrate("I have a mild headache", user_id=str(alice["id"]))
+    assert result["intent"] in ("SYMPTOM", "SELF_CARE", "URGENT")
+
+
+def test_old_ai_answers_are_not_read_back_as_the_users_record(client, alice):
+    uid = str(alice["id"])
+    database.save_health_record(user_id=uid, record_type="SYMPTOM",
+                                record_content="Original User Message:\nfever\n\nAI Response:\ndrink water")
+    found = tools.run(tools.Context(uid, "en"), "search_my_records", {"query": "latest report"})
+    assert "fever" in found and "drink water" not in found
+    assert "not a medical report" in found
+
+
+def test_reminder_ids_are_not_shown(client, alice, model):
+    model.script.append(say("You have one reminder: id 20 – Take vitamin D."))
+    result = loop.run_agent("show my reminders", [], str(alice["id"]), "en")
+    assert "id 20" not in result["response"] and "Take vitamin D" in result["response"]

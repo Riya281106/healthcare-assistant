@@ -184,7 +184,8 @@ def orchestrate(
 
             return build_standard_response(
                 result=result,
-                intent="URGENT" if risk_tier == "URGENT" else "AGENT",
+                # The real topic, so symptoms still reach the tracker and health history.
+                intent=risk_tier if risk_tier in ("URGENT", "SELF_CARE") else classify_intent(message),
                 next_action="HEALTH_AGENT",
                 language=lang
             )

@@ -107,7 +107,9 @@ def _record_chunks(user_id: str) -> list:
             if part.strip():
                 chunks.append((record["title"], f"part {number}", part))
     for entry in database.get_health_records(user_id=user_id, limit=50):
-        chunks.append(("Health history", str(entry["created_at"])[:10], entry["record_content"]))
+        # Keep what the user said; an earlier AI answer is not part of their record.
+        said = entry["record_content"].split("AI Response:")[0].strip()
+        chunks.append(("Past chat (not a medical report)", str(entry["created_at"])[:10], said))
     return chunks
 
 

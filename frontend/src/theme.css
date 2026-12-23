@@ -57,7 +57,8 @@ body:has(.side){padding-left:var(--side)}
 .reminder-meta,.record-description,.record-date,.history-item-time,.summary-updated,.summary-disclaimer,.knowledge-doc-meta,.knowledge-doc-date,.knowledge-doc-source,.knowledge-doc-chunks,.symptom-meta,.facility-source{color:var(--muted);font-size:.87rem;margin:4px 0}
 .record-actions,.symptom-tags,.insight-tags,.knowledge-categories,.knowledge-stats,.facility-actions,.quick-replies{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .record-actions a,.facility-btn{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);text-decoration:none;font-weight:600;color:var(--brand-ink)}
-.facility-btn-primary,.facility-btn.facility-btn-primary{color:#fff}
+.facility-btn.facility-btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.facility-btn.facility-btn-primary:hover{background:var(--brand-ink);color:#fff}
 .record-delete,.cancel-button,.logout-button{color:var(--danger)}
 .record-preview{max-width:100%;border-radius:10px;margin-top:10px}
 .record-answer{background:var(--tint);border-radius:10px;padding:10px 14px;white-space:pre-wrap;margin-top:8px}

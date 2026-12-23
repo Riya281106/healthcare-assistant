@@ -6,6 +6,7 @@ step limit, and cannot write anything by itself.
 
 import json
 import os
+import re
 from datetime import datetime
 
 from app.core.logging_config import get_logger
@@ -25,7 +26,12 @@ Rules:
 - For health facts rely on the search results, and put their number, like [1], after each
   claim they support. If nothing relevant was found, say you do not have trusted
   information on it, give only very general safety advice, and suggest a doctor.
-- Questions about the person's own reports or history: use search_my_records.
+- This applies to follow-up questions too: an answer using a search result needs its number.
+- Questions about the person's own reports or history: use search_my_records. A past chat
+  is not a medical report: if no uploaded report is found, say so first.
+- If the message is not about health or this app (sport, news, etc.), say in one sentence
+  that you only help with health. Do not ask follow-up questions about it.
+- Never show internal id numbers.
 - Never diagnose, never prescribe, never state a medicine dose that is not in a search result.
 - You cannot save or cancel anything yourself. Use a propose_ tool and ask for a yes.
 - Never claim an appointment is booked or confirmed.
@@ -142,6 +148,9 @@ def run_agent(message: str, history: list, user_id: str, lang: str, tier: str = 
 
     if not answer:
         return None
+
+    # Reminder ids are for tool calls only.
+    answer = re.sub(r"\bid\s*#?\d+\s*[–—:\-]\s*", "", answer, flags=re.I)
 
     answer, cited, notes = grounding.check(answer, context.sources, context.evidence)
     if context.sources:
